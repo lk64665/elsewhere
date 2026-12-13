@@ -143,8 +143,8 @@ function renderWorkbench(p,name,t){
   for(const [label,action] of [['Export encrypted handoff','handoffExport'],['Import encrypted handoff','handoffImport']])p.append(btn(label,()=>{const value=pw.value;pw.value='';api.send(action,value).then(()=>notice(p,'Handoff action finished.')).catch(e=>notice(p,e.message));},'primary'));return true;
  }
  if(name==='updates'){
-  heading(p,'Update Center','Installed version '+state.version+'. Review GitHub Actions for verified installers. The repository is private; GitHub access is required. Automatic signed updates are not yet enabled.');
-  p.append(btn('Open build downloads',()=>send('updatesOpen'),'primary'));return true;
+  heading(p,'Update Center','Installed version '+state.version+'. Review GitHub Releases for verified installers. The repository is private; GitHub access is required. Automatic signed updates are not yet enabled.');
+  p.append(btn('Open release downloads',()=>send('updatesOpen'),'primary'));return true;
  }
  if(name==='smartmemory'){
   heading(p,'Memory Search','Local keyword relevance ranking over explicitly saved page text. No cloud service or AI model is used.');
