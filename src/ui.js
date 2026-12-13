@@ -5,7 +5,7 @@ function bootFailure(error){console.error('Elsewhere renderer failed:',error);co
 if(!api||typeof api.state!=='function'||typeof api.onState!=='function'){bootFailure(new Error('Browser bridge unavailable'));return;}
 const palettes={
  Lavender:['#f8f6fc','#dedaf1','#8170b3','#332b4e'],Ocean:['#f0f8fc','#c7deee','#467eaa','#224258'],Sakura:['#fff6f9','#f4dce7','#bb7697','#673c50'],Matcha:['#f4f8ee','#dce6cc','#7b925e','#3d5133'],Peach:['#fff5ec','#f6d9c3','#c78457','#6d4830'],Butter:['#fffbec','#f4e8b6','#a78c34','#695a31'],Midnight:['#14151e','#35364a','#8985c9','#e3e2f2'],Cherry:['#fff0f2','#f0c5cc','#b45d70','#702f40'],Glacier:['#f1faf9','#cce9e6','#5a9f9a','#285954'],'Lilac Blue':['#f2f5fd','#d3e0f8','#7785c7','#39466c'],Rosewood:['#382730','#785461','#e3a6b5','#f5dbe4'],Graphite:['#202124','#47494d','#aeb4bc','#e7e8ea']};
-const glyphs={radar:'◉',preview:'↗',dna:'⌘',vault:'▣',shortcuts:'⌨',spotlight:'⌘',archive:'▧',canvas:'▣',reader:'▤',downloads:'↓',split:'▥',media:'♫',capsules:'◫',clipboard:'▣',profiles:'♙',health:'♡',modules:'✳',universe:'◉',timeline:'◷',memory:'⌕',rooms:'♧',performance:'⚡',theme:'◐',shopping:'◇',floating:'▣',privacy:'⬡',shields:'⛨',vpn:'⌁',automation:'↯',network:'⌁',home:'⌂',bookmarks:'☆',history:'◷',settings:'⚙'};
+const glyphs={extensions:'⊞',migration:'⇥',credentials:'⚿',handoff:'↔',updates:'↻',smartmemory:'⌕',radar:'◉',preview:'↗',dna:'⌘',vault:'▣',shortcuts:'⌨',spotlight:'⌘',archive:'▧',canvas:'▣',reader:'▤',downloads:'↓',split:'▥',media:'♫',capsules:'◫',clipboard:'▣',profiles:'♙',health:'♡',modules:'✳',universe:'◉',timeline:'◷',memory:'⌕',rooms:'♧',performance:'⚡',theme:'◐',shopping:'◇',floating:'▣',privacy:'⬡',shields:'⛨',vpn:'⌁',automation:'↯',network:'⌁',home:'⌂',bookmarks:'☆',history:'◷',settings:'⚙'};
 let state, hoverTimer, splashStarted=false, editing=false;
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 const btn=(text,fn,cls='',title='')=>{const b=el('button',cls,text);b.type='button';b.title=title||text;b.addEventListener('click',fn);return b;};
@@ -105,10 +105,17 @@ function renderRoom(p,t){
   }
  }
  if(r.status==='connected'){
-  notice(p,'Only the links and notes you send are shared. Cookies, passwords, private tabs and browsing history stay on your device. Rooms end when you close the browser.');
+  notice(p,'Only the links, notes, small files and playback markers you explicitly send are shared. Cookies, passwords, private tabs and browsing history stay on your device. Rooms end when you close the browser.');
   const share=btn('Share current tab',()=>{if(t&&!t.privateMode&&!room.send({type:'tab',url:t.url,title:t.title}))notice(p,'Could not share this tab.');},'primary');share.disabled=!t||t.privateMode||!window.ElsewhereRooms.message({type:'tab',url:t.url,title:t.title});p.append(share);
   p.append(el('h2','','Send a note'),area('Write a note','note',3000),btn('Send note',()=>{const text=roomDraft.note;roomDraft.note='';if(!room.send({type:'note',text})){roomDraft.note=text;notice(p,'Could not send note. Enter a message and check the connection.');}},'primary'),el('h2','','Shared in this room'));
-  for(const x of [...r.items].reverse())p.append(item((x.direction==='sent'?'You: ':'Friend: ')+(x.type==='tab'?x.title:x.text),x.type==='tab'?x.url:'Note',x.type==='tab'?[btn('Open',()=>go(x.url))]:[]));
+  const file=el('input');file.type='file';p.append(file,btn('Send small file (8 KB max)',async()=>{const f=file.files?.[0];if(!f||f.size>8192||!f.size){notice(p,'Choose a file of 1–8192 bytes.');return;}const data=btoa(String.fromCharCode(...new Uint8Array(await f.arrayBuffer())));if(!room.send({type:'file',name:f.name,data}))notice(p,'Unable to send file. Use a simple filename.');}),btn('Share workspace tabs',()=>{const tabs=state.tabs.filter(x=>!x.privateMode&&x.workspace===state.workspace&&x.url).slice(0,8).map(x=>({url:x.url,title:x.title}));if(!room.send({type:'tabs',tabs}))notice(p,'No shareable links or bundle too large.');}),btn('Send video position',async()=>{try{const marker=await api.send('roomSharePlayback');if(!room.send(marker))notice(p,'Could not send playback marker.');}catch(e){notice(p,e.message);}}));
+  for(const x of [...r.items].reverse()){
+   const prefix=x.direction==='sent'?'You: ':'Friend: ';
+   if(x.type==='file')p.append(item(prefix+x.name,x.size+' bytes · Untrusted files may be unsafe',[btn('Save file',()=>api.send('roomFileSave',x).catch(e=>notice(p,e.message)))]));
+   else if(x.type==='tabs'){p.append(item(prefix+'Workspace links',x.tabs.length+' links'));for(const t of x.tabs)p.append(item(t.title,t.url,[btn('Open',()=>go(t.url))]));}
+   else if(x.type==='playback')p.append(item(prefix+'Video position',Math.floor(x.time)+' sec · '+(x.paused?'Paused':'Playing'),[btn('Open video',()=>go(x.url)),btn('Apply position',()=>api.send('roomApplyPlayback',x).catch(e=>notice(p,e.message)))]));
+   else p.append(item(prefix+(x.type==='tab'?x.title:x.text),x.type==='tab'?x.url:'Note',x.type==='tab'?[btn('Open',()=>go(x.url))]:[]));
+  }
  }
 }
 window.addEventListener?.('beforeunload',()=>room?.disconnect());
@@ -116,6 +123,33 @@ const match=(query,...values)=>query.trim().toLowerCase().split(/\s+/).every(x=>
 const nonPrivate=()=>state.tabs.filter(t=>!t.privateMode&&t.url);
 let spotlightQuery='',splitSelection=new Set(),readingId=null;
 function renderWorkbench(p,name,t){
+ if(name==='extensions'){
+  heading(p,'Extension Lab','Load a trusted local unpacked Chrome extension into the shared desktop browsing session. Electron supports only a subset of extension APIs. Chrome Web Store installation and persistence are not supported.');
+  p.append(btn('Review local extension',()=>api.send('extensionLoad').catch(e=>notice(p,e.message)),'primary'));for(const x of state.extensions||[])p.append(item(x.name,x.version,[btn('Unload',()=>send('extensionRemove',x.id))]));return true;
+ }
+ if(name==='migration'){
+  heading(p,'Smart Import','Import bookmarks exported as HTML from Chrome, Edge, Firefox or Brave. Unsafe URL schemes are rejected and duplicate links are merged. History, cookies, passwords and extensions are not imported.');
+  p.append(btn('Choose bookmark HTML',()=>api.send('migrationImport').catch(e=>notice(p,e.message)),'primary'),btn('View bookmarks',()=>send('panel','bookmarks')));return true;
+ }
+ if(name==='credentials'){
+  heading(p,'Password Vault','Manual OS-encrypted credential storage. Copy a password only while the matching HTTPS website is selected. Clipboard clears after 30 seconds if unchanged. No automatic form filling.');
+  if(!state.vaultAvailable){notice(p,'OS encryption unavailable. Password storage disabled.');return true;}
+  const url=input('https://site.example'),user=input('Username'),pw=input('Password','password');pw.autocomplete='new-password';p.append(url,user,pw,btn('Save credential',()=>{const value=pw.value;pw.value='';api.send('credentialSave',{url:url.value,username:user.value,password:value}).catch(e=>notice(p,e.message));},'primary'));
+  for(const x of state.credentials||[])p.append(item(x.origin,x.username,[btn('Copy password',()=>api.send('credentialCopy',x.id).then(()=>notice(p,'Copied; clears in 30 seconds.')).catch(e=>notice(p,e.message))),btn('Remove',()=>{if(confirm('Delete this saved credential?'))send('credentialRemove',x.id);})]));return true;
+ }
+ if(name==='handoff'){
+  heading(p,'Encrypted Device Handoff','Manually move tabs and bookmarks between Windows and Android using an encrypted file. No cookies, credentials, private tabs or notes are included. No account, relay or automatic synchronization.');
+  const pw=input('Passphrase (12+ characters)','password');pw.autocomplete='new-password';p.append(pw);
+  for(const [label,action] of [['Export encrypted handoff','handoffExport'],['Import encrypted handoff','handoffImport']])p.append(btn(label,()=>{const value=pw.value;pw.value='';api.send(action,value).then(()=>notice(p,'Handoff action finished.')).catch(e=>notice(p,e.message));},'primary'));return true;
+ }
+ if(name==='updates'){
+  heading(p,'Update Center','Installed version '+state.version+'. Review GitHub Actions for verified installers. The repository is private; GitHub access is required. Automatic signed updates are not yet enabled.');
+  p.append(btn('Open build downloads',()=>send('updatesOpen'),'primary'));return true;
+ }
+ if(name==='smartmemory'){
+  heading(p,'Memory Search','Local keyword relevance ranking over explicitly saved page text. No cloud service or AI model is used.');
+  const q=input('Search saved page content'),results=el('div');p.append(q,btn('Search',async()=>{try{const r=await api.send('memoryRank',q.value);results.replaceChildren();for(const x of r.results)results.append(item(x.title,x.text.slice(0,180),[btn('Open',()=>go(x.url))]));if(!r.results.length)notice(results,'No saved text matches. Save pages in Reader Studio first.');}catch(e){notice(results,e.message);}},'primary'),results);return true;
+ }
  if(name==='spotlight'){
   p.classList.add('spotlight-panel');
   heading(p,'Elsewhere Spotlight','Find tabs, bookmarks, history, saved page text, notes, downloads and browser commands in one place.');
@@ -200,7 +234,7 @@ function renderWorkbench(p,name,t){
  if(name==='health'||name==='media'){
   heading(p,name==='health'?'Browser Health':'Universal Media Hub',name==='health'?'Live tab loading and resource diagnostics.':'Find audible websites and mute or unmute their audio.');
   p.append(btn('Refresh',()=>send('refresh')));
-  for(const t of nonPrivate()){const r=state.tabRuntime.find(r=>r.id===t.id);if(!r)continue;if(name==='media'&&!r.audible&&!r.muted)continue;p.append(item(t.title,(r.loaded?'Loaded':'Sleeping')+(r.audible?' · Playing audio':'')+(r.muted?' · Muted':''),[btn('Open',()=>send('select',t.id)),...(r.loaded?[btn(r.muted?'Unmute':'Mute',()=>send('mediaMute',t.id))]:[])]));}
+  for(const t of nonPrivate()){const r=state.tabRuntime.find(r=>r.id===t.id);if(!r)continue;if(name==='media'&&!r.audible&&!r.muted)continue;p.append(item(t.title,(r.loaded?'Loaded':'Sleeping')+(r.audible?' · Playing audio':'')+(r.muted?' · Muted':''),[btn('Open',()=>send('select',t.id)),...(r.loaded?[btn(r.muted?'Unmute':'Mute',()=>send('mediaMute',t.id)),btn('Pause',()=>send('mediaPlayback',{id:t.id,action:'pause'})),btn('Play',()=>send('mediaPlayback',{id:t.id,action:'play'}))]:[])]));}
   if(name==='health'){p.append(el('h2','','Browser processes'));for(const r of state.metrics)p.append(item(r.type,Math.round(r.memory/1024)+' MB · '+r.cpu.toFixed(1)+'% CPU'));}return true;
  }
  return false;
@@ -212,7 +246,7 @@ function renderPanel(p,name){const t=state.tabs.find(x=>x.id===state.active);if(
  if(name==='memory'||name==='history'){heading(p,name==='memory'?'Browser Memory':'History','Local-only search over visited titles and URLs. Use Spotlight to also search explicitly saved page text.');const i=input('Search visited pages'),list=el('div');const update=()=>{const q=i.value.trim().toLowerCase().split(/\s+/);list.replaceChildren();for(const h of state.history.filter(x=>q.every(s=>(x.title+' '+x.url).toLowerCase().includes(s))).slice(0,100))list.append(item(h.title,h.url,[btn('Open',()=>go(h.url))]));};i.oninput=update;p.append(i,btn('Clear history',()=>{if(confirm('Clear all local browsing history?'))send('clearHistory');}),list);update();return;}
  if(name==='bookmarks'){heading(p,'Bookmarks','Save and return to your favourite websites.');for(const b of state.bookmarks)p.append(item(b.title,b.url,[btn('Open',()=>go(b.url)),btn('Remove',()=>send('unbookmark',b.url))]));return;}
  if(name==='theme'){heading(p,'Theme Studio','Choose a colour palette. Website-adaptive extraction and custom colours are planned.');const g=el('div','grid');for(const [key,colors] of Object.entries(palettes)){const b=btn('',()=>send('theme',key),'palette'+(state.theme===key?' active':''));const sw=el('div','swatches');for(const c of colors){const chip=el('span');chip.style.background=c;sw.append(chip);}b.append(sw,el('span','',key));g.append(b);}p.append(g);return;}
- if(name==='performance'){heading(p,'Performance Modes','Select a mode and inspect measured browser processes. Maximum Performance lifts background throttling on loaded tabs; other modes retain Chromium background throttling. Automatic budgets and adaptive profiles are planned.');const r=el('div','row');for(const mode of ['Normal','Gaming','Study','Battery Saver','Maximum Performance','Developer','Minimal','Social'])r.append(btn(mode,()=>send('performance',mode),state.settings.performance===mode?'primary':''));p.append(r,btn('Refresh metrics',()=>send('refresh')));p.append(el('h2','','Processes'));for(const m of state.metrics)p.append(item(m.type+' · '+m.pid,Math.round(m.memory/1024)+' MB · '+m.cpu.toFixed(1)+'% CPU'));p.append(el('h2','','Release background tabs'));notice(p,'Releasing a tab loses unsaved in-page state. It reloads when reopened.');for(const x of state.tabs.filter(x=>x.id!==state.active&&!x.privateMode))p.append(item(x.title,x.url,[btn('Release',()=>{if(confirm('Release this background tab? Unsaved page state may be lost.'))send('discard',x.id);})]));return;}
+ if(name==='performance'){p.append(btn('Apply resource budget',()=>send('releaseBudget'),'primary'));heading(p,'Performance Modes','Select a mode and inspect measured browser processes. Maximum Performance lifts background throttling on loaded tabs; other modes retain Chromium background throttling. Automatic budgets and adaptive profiles are planned.');const r=el('div','row');for(const mode of ['Normal','Gaming','Study','Battery Saver','Maximum Performance','Developer','Minimal','Social'])r.append(btn(mode,()=>send('performance',mode),state.settings.performance===mode?'primary':''));p.append(r,btn('Refresh metrics',()=>send('refresh')));p.append(el('h2','','Processes'));for(const m of state.metrics)p.append(item(m.type+' · '+m.pid,Math.round(m.memory/1024)+' MB · '+m.cpu.toFixed(1)+'% CPU'));p.append(el('h2','','Release background tabs'));notice(p,'Releasing a tab loses unsaved in-page state. It reloads when reopened.');for(const x of state.tabs.filter(x=>x.id!==state.active&&!x.privateMode))p.append(item(x.title,x.url,[btn('Release',()=>{if(confirm('Release this background tab? Unsaved page state may be lost.'))send('discard',x.id);})]));return;}
  if(name==='floating'){heading(p,'Floating Websites','Open the active website in a separate always-on-top window.');p.append(btn('Float active website',()=>send('float'),'primary'));return;}
  if(name==='privacy'){heading(p,'Privacy Lens','Inspect network requests observed for the active tab. Cross-host requests are not necessarily trackers.');notice(p,'Camera, microphone, location and other site permissions are denied by default in this early prototype. Private-tab request statistics are not stored.');p.append(item('Total observed requests',String(state.requests.total)),item('Cross-host requests',String(state.requests.thirdParty)),btn('Refresh',()=>send('refresh')));for(const [d,c] of Object.entries(state.requests.domains))p.append(item(d,c+' requests'));return;}
  if(name==='shields'){

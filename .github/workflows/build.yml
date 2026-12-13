@@ -1,4 +1,4 @@
-name: Validate and build Windows prototype
+name: Validate and build Windows and Android prototypes
 on:
   workflow_dispatch:
 jobs:
@@ -23,3 +23,29 @@ jobs:
           name: elsewhere-windows-unsigned
           path: dist/*.exe
           if-no-files-found: error
+          retention-days: 7
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Install Android SDK platform and build tools
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Verify Node and Java handoff crypto interoperability
+        run: bash android/test-crypto.sh
+      - name: Compile and sign Android debug APK
+        run: bash android/build.sh
+      - uses: actions/upload-artifact@v6
+        with:
+          name: elsewhere-android-debug
+          path: android/build/Elsewhere-0.5.0-debug.apk
+          if-no-files-found: error
+          retention-days: 7

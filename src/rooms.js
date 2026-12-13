@@ -16,7 +16,10 @@ function decode(code,type){
 function message(value){
  if(!value||typeof value!=='object')return null;
  if(value.type==='note'&&typeof value.text==='string'&&value.text.trim()&&value.text.length<=3000)return {type:'note',text:value.text.trim()};
- if(value.type==='tab'&&typeof value.url==='string'&&value.url.length<=4096&&typeof value.title==='string'){
+ if(value.type==='file'&&typeof value.name==='string'&&/^[a-zA-Z0-9][a-zA-Z0-9 ._()-]{0,99}$/.test(value.name)&&typeof value.data==='string'&&value.data.length<=10924&&/^[A-Za-z0-9+/]+={0,2}$/.test(value.data)){try{const bytes=atob(value.data);if(bytes.length&&bytes.length<=8192)return {type:'file',name:value.name,data:btoa(bytes),size:bytes.length};}catch{}}
+ if(value.type==='tabs'&&Array.isArray(value.tabs)&&value.tabs.length<=8){const tabs=value.tabs.map(x=>message({type:'tab',url:x?.url,title:x?.title})).filter(Boolean);if(tabs.length&&JSON.stringify(tabs).length<12000)return {type:'tabs',tabs};}
+ if(value.type==='playback'&&Number.isFinite(value.time)&&value.time>=0&&value.time<=86400&&typeof value.paused==='boolean'){const tab=message({type:'tab',url:value.url,title:'Playback'});if(tab)return {type:'playback',url:tab.url,time:value.time,paused:value.paused};}
+ if(value.type==='tab' &&typeof value.url==='string'&&value.url.length<=4096&&typeof value.title==='string'){
   try{const u=new URL(value.url);if(!['http:','https:'].includes(u.protocol)||u.username||u.password)return null;return {type:'tab',url:u.href,title:value.title.slice(0,200)||u.hostname};}catch{}
  }
  return null;
@@ -63,7 +66,7 @@ function createRoom({iceServers=[{urls:'stun:stun.l.google.com:19302'}],onChange
  }
  function send(value){
   const m=message(value);if(!m||status!=='connected'||channel?.readyState!=='open'||channel.bufferedAmount>64000)return false;
-  try{channel.send(JSON.stringify(m));items=[...items,{...m,direction:'sent'}].slice(-50);changed();return true;}catch{return false;}
+  try{const raw=JSON.stringify(m);if(raw.length>MAX_MESSAGE)return false;channel.send(raw);items=[...items,{...m,direction:'sent'}].slice(-50);changed();return true;}catch{return false;}
  }
  return {view,create,join,apply,send,disconnect};
 }
@@ -71,7 +74,7 @@ async function smoke(){
  const a=createRoom({iceServers:[]}),b=createRoom({iceServers:[]});
  const until=async predicate=>{for(let i=0;i<100;i++){if(predicate())return;await new Promise(r=>setTimeout(r,100));}throw Error('Room smoke timed out');};
  try{await a.create();await b.join(a.view().code);await a.apply(b.view().code);await until(()=>a.view().status==='connected'&&b.view().status==='connected');
- if(!a.send({type:'tab',url:'https://example.com/',title:'Fixture'})||!b.send({type:'note',text:'Hello'}))throw Error('Room send failed');await until(()=>b.view().items.some(i=>i.direction==='received'&&i.url==='https://example.com/')&&a.view().items.some(i=>i.direction==='received'&&i.text==='Hello'));return true;}
+ if(!a.send({type:'tab',url:'https://example.com/',title:'Fixture'})||!b.send({type:'note',text:'Hello'}))throw Error('Room send failed');await until(()=>b.view().items.some(i=>i.direction==='received'&&i.url==='https://example.com/')&&a.view().items.some(i=>i.direction==='received'&&i.text==='Hello'));if(!a.send({type:'file',name:'fixture.txt',data:btoa('hello')}))throw Error('File send failed');await until(()=>b.view().items.some(i=>i.type==='file'&&i.data===btoa('hello')));return true;}
  finally{a.disconnect();b.disconnect();}
 }
 const api={createRoom,encode,decode,message,smoke};

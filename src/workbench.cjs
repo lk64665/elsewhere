@@ -19,7 +19,13 @@ const TOOLS=[
  ['preview','Link Preview','Open a URL in a temporary separate window','prototype'],
  ['dna','Tab DNA','Track links opened from other tabs','prototype'],
  ['vault','Digital Vault','OS-encrypted local text notes','prototype'],
- ['shortcuts','Web Shortcuts','Keyboard shortcut reference','prototype']
+ ['shortcuts','Web Shortcuts','Keyboard shortcut reference','prototype'],
+ ['extensions','Extension Lab','Review and load local unpacked extensions','prototype'],
+ ['migration','Smart Import','Import bookmark HTML from another browser','prototype'],
+ ['credentials','Password Vault','OS-encrypted site credentials, manual copy','prototype'],
+ ['handoff','Encrypted Device Handoff','Transfer URLs and bookmarks with a passphrase','prototype'],
+ ['updates','Update Center','Review verified manual builds','prototype'],
+ ['smartmemory','Memory Search','Rank saved webpage text by keyword relevance','prototype']
 ];
 const trim=(v,n=200)=>typeof v==='string'?v.trim().slice(0,n):'';
 function url(v){try{const u=new URL(v);return ['http:','https:'].includes(u.protocol)&&!u.username&&!u.password&&u.href.length<=4096?u.href:null;}catch{return null;}}

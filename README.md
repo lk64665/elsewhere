@@ -27,7 +27,7 @@ The project is designed for a small, private group of up to 10 invited users and
 
 The most recent verified build is v0.1.5 (Windows build #9). All 20 CI tests and the packaged runtime smoke suite passed. Cross-device compatibility and production security review remain pending.
 
-[**Elsewhere Windows x64 (v0.1.5)**](https://github.com/lk64665/elsewhere/actions/runs/49104645562/artifacts/16672207963)
+[**Elsewhere Windows x64 (v0.1.5)**](https://github.com/lk64665/elsewhere/actions/runs/49109229104/artifacts/16674640889)
 
 The private GitHub Actions artifact includes an unsigned Windows installer and portable executable. GitHub sign-in and repository access are required. The artifact has a retention period; use the latest successful build in [Actions](https://github.com/lk64665/elsewhere/actions) if it expires. Windows may warn about unsigned software; do not bypass security warnings blindly.
 
@@ -223,3 +223,18 @@ All ideas from the December browser-community research are tracked here, includi
 | Browser personalities | Eight selectable performance modes; differentiated Gaming/Study/Developer/Minimal/Social/Eco policies planned |
 
 Also planned: Android companion, same-device and remote authenticated sync, extension compatibility, password-manager integration, permission prompts, Chromium security update strategy, streaming/DRM compatibility, robust download recovery, production security review and public-ready release. No paid infrastructure provisioned.
+
+## Combined v0.5.0 milestone (Windows + Android)
+
+This combines foundations from the v0.2–v0.5 roadmap into a single development milestone rather than claiming four production releases are complete. Windows runtime verification and Android compilation are required before distributing new artifacts.
+
+| Phase | Implemented in this milestone | Still incomplete |
+|---|---|---|
+| v0.2 essentials | HTML bookmark import, local unpacked extension loader with explicit approval (shared session only), Windows OS-encrypted credentials with same-origin manual copy, manual Update Center | full Chrome Web Store interoperability, autofill, complete migration, signed automatic updates |
+| v0.3 intelligence | Local relevance-ranked saved text, per-mode manually applied tab budgets excluding active/pinned/private/audible/loading/split tabs, media playback commands | semantic models, automatic background indexing/hibernation, fully differentiated personalities and scheduled workflows |
+| v0.4 connected | Two-peer room link bundles, small file transfer (8 KiB), explicit video-position markers, encrypted tab/bookmark handoff | short room codes, authenticated accounts, GROUP rooms, voice, continuous sync, TURN relay and large file transfer |
+| v0.5 mobile | Native Android Java WebView prototype, HTTPS navigation, kept tab URLs, bookmark storage, encrypted file import/export | Android device testing, full desktop feature parity, automatic sync and invite-only device identity |
+
+The Windows/Android handoff file uses AES-256-GCM, a random 16-byte salt and 12-byte nonce, and PBKDF2-HMAC-SHA256 (310,000 iterations). The passphrase must be 12–256 characters and must be shared separately. This transfers only validated tabs and bookmarks; no cookies, passwords, private tabs or saved page text. Import is a non-destructive merge within local limits. The Android prototype accepts only HTTPS links and uses Android System WebView, not a port of Electron. It has no JavaScript/native bridge and denies WebView camera and mic permission requests. Android APK is debug signed with an ephemeral CI key; reinstalling future builds may require uninstalling the old version (which deletes local app data, so export handoff first). No Google Play account or paid infrastructure is provisioned.
+
+To build Android locally on Linux, install JDK 17, Android SDK platform 35 and build-tools 35.0.0, then run `bash android/test-crypto.sh` and `bash android/build.sh`. The latter creates a debug signed APK at `android/build/Elsewhere-0.5.0-debug.apk`. CI runs these scripts using a fresh host. The crypto interop test uses the same AES-GCM contract on Node and Java and checks wrong-passphrase rejection.
