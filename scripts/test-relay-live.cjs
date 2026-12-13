@@ -1,0 +1,5 @@
+'use strict';
+const assert=require('node:assert/strict'),r=require('../src/relay-room.js'),{message}=require('../src/rooms.js');
+const a=r.createRelayRoom({validate:message}),b=r.createRelayRoom({validate:message});
+async function wait(predicate,label){for(let i=0;i<150;i++){if(predicate())return;if(a.view().error||b.view().error)throw Error(a.view().error||b.view().error);await new Promise(x=>setTimeout(x,100));}throw Error('Timed out: '+label);}
+(async()=>{try{await a.create();await wait(()=>a.view().status==='waiting','host ready');await b.join(a.view().code);await wait(()=>a.view().status==='connected'&&b.view().status==='connected','peer handshake');assert(a.send({type:'note',text:'relay smoke'}));assert(b.send({type:'tab',title:'Test',url:'https://example.com/'}));await wait(()=>b.view().items.some(x=>x.direction==='received'&&x.text==='relay smoke')&&a.view().items.some(x=>x.direction==='received'&&x.url==='https://example.com/'),'encrypted two-way exchange');console.log('Live relay: host room creation, join, encrypted two-way exchange passed.');}finally{a.disconnect();b.disconnect();}})().catch(e=>{console.error(e.message);process.exitCode=1});

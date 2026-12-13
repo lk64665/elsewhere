@@ -16,5 +16,5 @@ javac --release 8 -classpath "$PLATFORM" -d build/classes $(find src -name '*.ja
 "$BT/zipalign" -f 4 build/unsigned.apk build/aligned.apk
 # Ephemeral CI debug key. Not suitable for production or in-place updates across runs.
 keytool -genkeypair -noprompt -keystore build/debug.jks -storepass android -keypass android -alias androiddebugkey -dname "CN=Elsewhere Debug" -keyalg RSA -keysize 2048 -validity 365
-"$BT/apksigner" sign --ks build/debug.jks --ks-pass pass:android --key-pass pass:android --out build/Elsewhere-0.5.0-debug.apk build/aligned.apk
-"$BT/apksigner" verify --verbose build/Elsewhere-0.5.0-debug.apk
+"$BT/apksigner" sign --ks build/debug.jks --ks-pass pass:android --key-pass pass:android --out build/Elsewhere-0.5.1-debug.apk build/aligned.apk
+"$BT/apksigner" verify --verbose build/Elsewhere-0.5.1-debug.apk

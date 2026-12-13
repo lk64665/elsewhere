@@ -82,26 +82,27 @@ function item(title,subtitle,actions=[]){const li=el('div','item'),m=el('div','m
 function heading(p,title,desc){p.append(el('h1','',title),el('p','muted',desc));}
 function notice(p,text){p.append(el('div','notice',text));}
 function go(url){send('navigate',url);}
-let room=null;
+let room=null,roomMode='relay';
+function makeRoom(mode){roomMode=mode;room=mode==='relay'?window.ElsewhereRelay.createRelayRoom({onChange:()=>{if(state?.activePanel==='rooms'&&!sidebar)render();}}):window.ElsewhereRooms.createRoom({onChange:()=>{if(state?.activePanel==='rooms'&&!sidebar)render();}});}
 const roomDraft={offer:'',answer:'',note:''};
 function renderRoom(p,t){
  p.classList.add('room-panel');
  heading(p,'Multiplayer Browsing','Connect privately with one friend, even in another city.');
- if(!room)room=window.ElsewhereRooms.createRoom({onChange:()=>{if(state?.activePanel==='rooms'&&!sidebar)render();}});
+ if(!room)makeRoom('relay');
  const r=room.view();
- p.append(el('div','room-status','Status: '+({idle:'Not connected',preparing:'Preparing connection code…',waiting:r.role==='host'?'Waiting for reply code':'Send your reply code to your friend',connecting:'Connecting…',connected:'Connected to your friend',error:'Connection ended'}[r.status]||r.status)));
+ p.append(el('div','room-status','Status: '+({idle:'Not connected',preparing:'Preparing connection code…',waiting:roomMode==='relay'?'Room ready — waiting for your friend':r.role==='host'?'Waiting for reply code':'Send your reply code to your friend',connecting:'Connecting…',connected:'Connected to your friend',error:'Connection ended'}[r.status]||r.status)));
  if(r.error)notice(p,r.error);
  const area=(placeholder,key,max=100000)=>{const a=el('textarea','room-code');a.placeholder=placeholder;a.setAttribute('aria-label',placeholder);a.maxLength=max;a.value=roomDraft[key];a.oninput=()=>{roomDraft[key]=a.value;};return a;};
  if(['idle','error'].includes(r.status)){
-  notice(p,'One person creates a room. The other pastes the invitation code and sends back a reply code. Share codes privately: they contain network connection information. Direct connections use public STUN and can fail on restrictive networks; no relay is included.');
-  p.append(btn('Create room',()=>{roomDraft.offer=roomDraft.answer='';room.create();},'primary'),el('h2','','Join a friend'),area('Paste invitation code','offer'),btn('Join room',()=>room.join(roomDraft.offer),'primary'));
+  notice(p,roomMode==='relay'?'Create a room, send its private invitation to your friend, and they can join directly. Shared content is encrypted end to end; the relay sees connection metadata but not the contents. No VPN or reply code required.':'Direct mode uses STUN and may fail on restrictive networks; use the encrypted relay for remote connections.');p.append(btn(roomMode==='relay'?'Use direct mode instead':'Use recommended encrypted relay',()=>{room.disconnect();makeRoom(roomMode==='relay'?'direct':'relay');render();}));
+  p.append(btn('Create room',()=>{roomDraft.offer=roomDraft.answer='';room.create();},'primary'),el('h2','','Join a friend'),area('Paste invitation code','offer'),btn('Join room',()=>{const invite=roomDraft.offer.trim();const mode=invite.startsWith('EW1.')?'direct':'relay';if(mode!==roomMode){room.disconnect();makeRoom(mode);}room.join(invite);},'primary'));
  }else{
   p.append(btn('Disconnect',()=>{roomDraft.offer=roomDraft.answer=roomDraft.note='';room.disconnect();}));
-  if(r.code&&r.status!=='connected'){
-   p.append(el('h2','',r.role==='host'?'1. Send this invitation to your friend':'2. Send this reply to your friend'));
+  if(r.code&&r.status!=='connected'&&r.status!=='preparing'&&(roomMode==='direct'||r.role==='host')){
+   p.append(el('h2','',roomMode==='relay'?'Share this private invitation':r.role==='host'?'1. Send this invitation to your friend':'2. Send this reply to your friend'));
    const code=el('textarea','room-code');code.value=r.code;code.readOnly=true;code.setAttribute('aria-label','Your pairing code');p.append(code,btn('Copy code',async()=>{try{await api.send('roomCopy',r.code);notice(p,'Code copied. Send it privately to your friend.');}catch{code.select();notice(p,'Copy failed. Select the code and press Ctrl+C.');}},'primary'));
-   if(r.role==='host'&&r.status==='waiting')p.append(el('h2','','2. Paste your friend’s reply'),area('Paste reply code','answer'),btn('Connect',()=>room.apply(roomDraft.answer),'primary'));
-   if(r.role==='guest')notice(p,'Keep Elsewhere open until your friend pastes the reply. If the connection does not start, disconnect and create a fresh invitation.');
+   if(roomMode==='direct'&&r.role==='host'&&r.status==='waiting')p.append(el('h2','','2. Paste your friend’s reply'),area('Paste reply code','answer'),btn('Connect',()=>room.apply(roomDraft.answer),'primary'));
+   if(roomMode==='direct'&&r.role==='guest')notice(p,'Keep Elsewhere open until your friend pastes the reply. If the connection does not start, disconnect and create a fresh invitation.');
   }
  }
  if(r.status==='connected'){

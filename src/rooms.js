@@ -29,11 +29,11 @@ function gather(pc){
  return new Promise((resolve,reject)=>{
   const done=()=>{clearTimeout(timer);pc.removeEventListener('icegatheringstatechange',check);};
   const check=()=>{if(pc.iceGatheringState==='complete'){done();resolve();}};
-  const timer=setTimeout(()=>{done();reject(Error('Network discovery timed out. Try another network or retry.'));},15000);
+  const timer=setTimeout(()=>{done();if(/a=candidate:/m.test(pc.localDescription?.sdp||''))resolve();else reject(Error('No direct network candidates found. Use encrypted relay mode.'));},8000);
   pc.addEventListener('icegatheringstatechange',check);check();
  });
 }
-function createRoom({iceServers=[{urls:'stun:stun.l.google.com:19302'}],onChange=()=>{}}={}){
+function createRoom({iceServers=[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}],onChange=()=>{}}={}){
  let pc=null,channel=null,timeout=null,role='',status='idle',code='',error='',items=[];
  const view=()=>({role,status,code,error,items:[...items]});
  const changed=()=>onChange(view());
