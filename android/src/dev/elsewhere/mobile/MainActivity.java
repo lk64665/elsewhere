@@ -27,8 +27,8 @@ public final class MainActivity extends Activity {
  private WebView linkWeb;private boolean linkReady=false;private JSONObject deviceState=new JSONObject(),roomState=new JSONObject();
  private String panelMode="device";private TextView linkStatus;private LinearLayout linkRows;private EditText linkCode,linkText;private AlertDialog linkDialog;
  private final android.os.Handler linkHandler=new android.os.Handler(android.os.Looper.getMainLooper());
- private final Runnable syncWork=()->{try{command("device","local",new JSONObject().put("data",bundle().put("active",homeVisible?JSONObject.NULL:tabs.optJSONObject(active))));}catch(Exception ignored){}};
  private JSONArray tabs=new JSONArray(),bookmarks=new JSONArray();private int active=0;private char[] passphrase=null;
+ private final Runnable syncWork=()->{try{command("device","local",new JSONObject().put("data",bundle().put("active",homeVisible?JSONObject.NULL:tabs.optJSONObject(active))));}catch(Exception ignored){}};
  private static String safe(String raw){try{if(raw==null||raw.length()>4096)return null;Uri u=Uri.parse(raw);if(!"https".equalsIgnoreCase(u.getScheme())||u.getHost()==null||u.getUserInfo()!=null)return null;return u.toString();}catch(Exception e){return null;}}
  private static JSONObject row(String url,String title){JSONObject x=new JSONObject();try{x.put("url",url);x.put("title",title==null?url:title.substring(0,Math.min(200,title.length())));x.put("pinned",false);}catch(JSONException ignored){}return x;}
  private String urlAt(int i){JSONObject x=tabs.optJSONObject(i);return x==null?null:safe(x.optString("url"));}
