@@ -1,5 +1,5 @@
 'use strict';
-const {app,BrowserWindow,WebContentsView,ipcMain,session,dialog,shell,nativeTheme,clipboard,safeStorage}=require('electron');
+const {app,BrowserWindow,WebContentsView,ipcMain,session,dialog,shell,nativeTheme,clipboard,safeStorage,Menu,screen}=require('electron');
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const m=require('./model.cjs'),wb=require('./workbench.cjs'),ms=require('./milestone.cjs');
 let splitIds=[],mountedViews=new Set(),downloads=new Map(),downloadTimer;
@@ -8,7 +8,7 @@ let vpnProfiles=[],vpnMessage='',htmlFullscreen=null;
 let win,side,state,store,activePanel='home',expanded=false,splash=true,saveTimer,mounted=null,sidebarMounted=false;
 const views=new Map(),requests=new Map(),faviconJobs=new Map(),floatWindows=new Set(),secured=new WeakSet();
 const trusted=new Set();
-const WIDTH=60,EXPANDED=258,TOP=54;
+const WIDTH=60,EXPANDED=258,TOP=54;const homePrefs=require('./home.cjs');let preview=null,previewTimer=null,previewOwner=null,clipBaseline=null;
 const safePreferences={nodeIntegration:false,contextIsolation:true,sandbox:true,webSecurity:true};
 const baseDir=__dirname;
 const smokeTest=process.argv.includes('--smoke-test');
@@ -45,6 +45,10 @@ async function runSmoke(){
   const ok=await side.webContents.executeJavaScript("(async()=>{const img=document.querySelector('.tab-row img.favicon');await img.decode();return img.naturalWidth===16&&img.src.startsWith('data:image/png;base64,');})()");
   if(!ok)throw Error('website favicon not loaded from sanitized image data');
   console.log('SMOKE PASS: tab action, overlay sidebar expansion, categorized dropdowns and same-origin website favicon');
+  await handle('setting',{key:'sidebarSide',value:'right'});if(side.getBounds().x<=0)throw Error('right sidebar placement failed');await handle('setting',{key:'sidebarMode',value:'pinned'});if(side.getBounds().width!==EXPANDED)throw Error('pinned sidebar width failed');await handle('setting',{key:'sidebarSide',value:'left'});await handle('setting',{key:'sidebarMode',value:'hover'});
+  showPreview(current(),current().url,'Fixture link');if(!preview||state.tabs.length!==2)throw Error('inline preview created no overlay or changed tab count');hidePreview();
+  await handle('panel','home');await waitForChrome(win.webContents,'.dashboard .home-grid','Horizon shortcuts');await handle('select',state.active);
+  console.log('SMOKE PASS: Horizon dashboard, right/left sidebar customization and inline link preview');
   if(!win.isMaximized())throw Error('window did not start maximized');
   const active=views.get(state.active);if(!active)throw Error('active page unavailable');
   win.focus();active.webContents.focus();console.log('SMOKE: requesting HTML fullscreen in active tab');
@@ -78,7 +82,7 @@ async function runSmoke(){
   if(mountedViews.size!==2||splitIds.length!==2)throw Error('Split did not mount two native views');
   await handle('splitClear');if(mountedViews.size!==1)throw Error('Split did not return to one view');
   await handle('archiveTab',second.id);if(!state.archived.some(x=>x.url.endsWith('/second')))throw Error('Archive did not preserve tab');
-  await handle('reopen');if(!state.tabs.some(x=>x.url?.endsWith('/second')))throw Error('Closed tab recovery failed');
+  await handle('panel','home');await waitForChrome(win.webContents,'.recent-card','recent closed shortcut');const recent=state.closed.find(x=>x.url.endsWith('/second'));await handle('restoreClosed',recent.id);if(!state.tabs.some(x=>x.url?.endsWith('/second')))throw Error('Closed tab recovery failed');
   console.log('SMOKE PASS: saved offline page, Spotlight, canvas notes, native split view and recoverable archive');
   server.close();app.exit(0);
  }catch(error){server?.close();console.error('SMOKE FAIL:',error.stack||error);app.exit(1);}
@@ -86,7 +90,7 @@ async function runSmoke(){
 
 
 function persist(){clearTimeout(saveTimer);saveTimer=setTimeout(()=>{try{fs.writeFileSync(store+'.tmp',JSON.stringify(m.persistentState(state),null,2));fs.renameSync(store+'.tmp',store);}catch(e){console.error('Local save failed',e.message);}},100);}
-function restore(){let raw;try{raw=JSON.parse(fs.readFileSync(store,'utf8'));}catch{};state={...m.defaults(),...raw,settings:{...m.defaults().settings,...raw?.settings}};state.tabs=Array.isArray(state.tabs)?state.tabs.filter(t=>!t.privateMode && (!t.url||m.isWebURL(t.url))):[];for(const tab of state.tabs)tab.favicon=m.safeStoredFavicon(tab.favicon);if(!m.THEMES.includes(state.theme))state.theme='Matcha';if(!state.tabs.some(t=>t.id===state.active))state.active=null;for(const key of ['archived','closed','canvas','reading','clips','radar','vault','credentials','isolatedWorkspaces'])if(!Array.isArray(state[key]))state[key]=[];if(!Array.isArray(state.settings.hiddenTools))state.settings.hiddenTools=[];}
+function restore(){let raw;try{raw=JSON.parse(fs.readFileSync(store,'utf8'));}catch{};state={...m.defaults(),...raw,settings:{...m.defaults().settings,...homePrefs.DEFAULTS,...raw?.settings}};if(raw?.settings?.pinned&&!raw?.settings?.sidebarMode)state.settings.sidebarMode='pinned';state.tabs=Array.isArray(state.tabs)?state.tabs.filter(t=>!t.privateMode && (!t.url||m.isWebURL(t.url))):[];for(const tab of state.tabs)tab.favicon=m.safeStoredFavicon(tab.favicon);if(!m.THEMES.includes(state.theme))state.theme='Matcha';if(!state.tabs.some(t=>t.id===state.active))state.active=null;for(const key of ['archived','closed','canvas','reading','clips','radar','vault','credentials','isolatedWorkspaces'])if(!Array.isArray(state[key]))state[key]=[];if(!Array.isArray(state.settings.hiddenTools))state.settings.hiddenTools=[];}
 function publish(){if(!win||win.isDestroyed())return;const data=publicState();for(const wc of [win.webContents,side?.webContents])if(wc&&!wc.isDestroyed())wc.send('elsewhere:state',data);persist();}
 function publicState(){const tab=current();const v=tab&&views.get(tab.id);return {...state,vault:state.vault.map(({id,title,time})=>({id,title,time})),vaultAvailable:safeStorage.isEncryptionAvailable(),credentials:state.credentials.map(({id,origin,username})=>({id,origin,username})),extensions:session.fromPartition('persist:elsewhere').extensions.getAllExtensions().map(x=>({id:x.id,name:x.name,version:x.version})),version:app.getVersion(),splitIds:splitIds.filter(id=>state.tabs.some(t=>t.id===id)),downloads:[...downloads.values()].map(x=>x.info).slice(-100).reverse(),tabRuntime:state.tabs.filter(t=>!t.privateMode).map(t=>({id:t.id,loaded:views.has(t.id),muted:views.get(t.id)?.webContents.isAudioMuted()||false,audible:views.get(t.id)?.webContents.isCurrentlyAudible()||false})),features:[...m.FEATURES,...m.EXTRA_TOOLS],shieldStatus:shields.status,shieldSite:shieldModule.host(tab?.url),vpnProfiles,vpnMessage,featureGroups:m.FEATURE_GROUPS,themes:m.THEMES,activePanel,expanded,splash,nav:{back:v?.webContents.navigationHistory.canGoBack()||false,forward:v?.webContents.navigationHistory.canGoForward()||false},network:Object.entries(os.networkInterfaces()).flatMap(([name,arr])=>arr.filter(a=>!a.internal).map(a=>({name,address:a.address,family:a.family}))),metrics:app.getAppMetrics().map(p=>({type:p.type,pid:p.pid,memory:p.memory?.workingSetSize||0,cpu:p.cpu?.percentCPUUsage||0})),requests:tab?requests.get(tab.id)||{total:0,thirdParty:0,domains:{}}:{total:0,thirdParty:0,domains:{}}};}
 function current(){return state.tabs.find(t=>t.id===state.active);}
@@ -146,7 +150,25 @@ async function updateFavicon(tab,s,icons=[]){
  }
 }
 function partition(tab){if(tab.privateMode)return 'private-'+tab.id;if(tab.isolated)return 'persist:elsewhere-space-'+require('node:crypto').createHash('sha256').update(tab.workspace).digest('hex').slice(0,24);return 'persist:elsewhere';}
+function hidePreview(){clearTimeout(previewTimer);previewTimer=null;previewOwner=null;if(preview){try{win?.contentView.removeChildView(preview);preview.webContents.close();}catch{}preview=null;}}
+function showPreview(tab,raw,title='',point=null,live=false){
+ if(!win||win.isDestroyed()||activePanel||tab.privateMode||state.active!==tab.id||htmlFullscreen||!m.isWebURL(raw))return;hidePreview();const url=new URL(raw);
+ const [w,h]=win.getContentSize(),winBounds=win.getContentBounds(),size={width:Math.min(410,w-90),height:live?Math.min(310,h-80):132};const pt=point||screen.getCursorScreenPoint();
+ const x=Math.max(8,Math.min(w-size.width-8,pt.x-winBounds.x+22)),y=Math.max(TOP,Math.min(h-size.height-8,pt.y-winBounds.y+22));
+ // A compact, local destination card on hover. Explicit context-menu preview may load the page in an isolated no-script view.
+ const opts={...safePreferences,javascript:false,session:session.fromPartition('elsewhere-link-preview')};
+ const v=new WebContentsView({webPreferences:opts});preview=v;previewOwner=tab.id;v.setBounds({x,y,...size});v.setBackgroundColor('#202730');win.contentView.addChildView(v);const wc=v.webContents;
+ if(!secured.has(opts.session)){secured.add(opts.session);opts.session.setPermissionRequestHandler((_w,_p,cb)=>cb(false));opts.session.setPermissionCheckHandler(()=>false);opts.session.on('will-download',e=>e.preventDefault());}opts.session.clearStorageData({storages:['cookies','localstorage','indexdb']}).catch(()=>{});wc.setWindowOpenHandler(()=>({action:'deny'}));
+ wc.on('will-navigate',e=>e.preventDefault());wc.on('will-redirect',e=>e.preventDefault());wc.on('context-menu',e=>e.preventDefault());
+ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const html='<meta charset=utf-8><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'"><body style="margin:0;padding:15px;background:#202730;color:#f4f6fa;font:14px Segoe UI,sans-serif;border:1px solid #687787;border-radius:12px;overflow:hidden"><div style="font-size:11px;color:#a8dbd3;letter-spacing:1px">LINK PREVIEW · '+(url.protocol==='https:'?'HTTPS':'HTTP')+'</div><h3 style="margin:8px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(title||url.hostname)+'</h3><div style="color:#b8c3cf;overflow-wrap:anywhere;max-height:45px;overflow:hidden">'+esc(url.href.slice(0,500))+'</div></body>';
+ if(live&&url.protocol==='https:'&&!/^(localhost|127\.|0\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2[0-9]|3[01])\.|\[)/i.test(url.hostname)){wc.setZoomFactor(.55);wc.loadURL(url.href).catch(()=>{if(preview===v)wc.loadURL('data:text/html;charset=utf-8,'+encodeURIComponent(html)).catch(()=>{});});}
+ else wc.loadURL('data:text/html;charset=utf-8,'+encodeURIComponent(html)).catch(()=>{});setTimeout(()=>{if(preview===v)hidePreview();},live?12000:6000);
+}
 function attachView(tab){if(views.has(tab.id))return views.get(tab.id);const s=session.fromPartition(partition(tab));secureSession(s);const view=new WebContentsView({webPreferences:{...safePreferences,session:s,disableHtmlFullscreenWindowResize:true}});views.set(tab.id,view);const wc=view.webContents;wc.backgroundThrottling=state.settings.performance!=='Maximum Performance';safeWebContents(wc,{onNew:url=>openTab(url,tab.privateMode,tab.privateMode?null:tab.id)});
+ wc.on('update-target-url',(_e,url)=>{hidePreview();if(!state.settings.hoverPreview||tab.privateMode||state.active!==tab.id||activePanel||!m.isWebURL(url))return;previewTimer=setTimeout(()=>showPreview(tab,url,'',null,state.settings.liveHoverPreview===true),650);});
+ wc.on('context-menu',(_e,p)=>{hidePreview();if(m.isWebURL(p.linkURL)){const b=win.getContentBounds(),vb=view.getBounds(),point={x:b.x+vb.x+p.x,y:b.y+vb.y+p.y};Menu.buildFromTemplate([{label:'Open link in new tab',click:()=>openTab(p.linkURL,tab.privateMode)},{label:'Copy link address',click:()=>clipboard.writeText(p.linkURL)},...(!tab.privateMode?[{label:'Preview link',click:()=>showPreview(tab,p.linkURL,p.linkText,point,true)}]:[])]).popup({window:win});}else if(p.isEditable||p.selectionText)Menu.buildFromTemplate([{role:'copy'},{role:'paste'},{role:'selectAll'}]).popup({window:win});});
+ wc.on('did-start-navigation',hidePreview);wc.on('before-input-event',(_e,i)=>{if(i.key==='Escape')hidePreview();});
  wc.on('focus',()=>{if(!activePanel&&splitIds.includes(tab.id)&&state.active!==tab.id){state.active=tab.id;publish();}});
  wc.on('before-input-event',(event,input)=>{if(input.type==='keyDown'&&input.control&&input.code==='Space'){event.preventDefault();panel('spotlight');win.webContents.focus();}if(input.type==='keyDown'&&input.control&&input.shift&&input.key.toLowerCase()==='t'){event.preventDefault();reopen();}});
  wc.on('enter-html-full-screen',()=>{if(state.active!==tab.id||!win||activePanel)return;htmlFullscreen={id:tab.id,previousFullscreen:win.isFullScreen()};setImmediate(()=>{if(htmlFullscreen?.id===tab.id&&win&&!win.isDestroyed()){win.setFullScreen(true);layout();}});});
@@ -157,7 +179,7 @@ function leaveHTMLFullscreen(){
  if(!htmlFullscreen)return;const was=htmlFullscreen.previousFullscreen;htmlFullscreen=null;
  if(win&&!win.isDestroyed()){if(!was)win.setFullScreen(false);layout();}
 }
-function layout(){if(!win||win.isDestroyed()||!side)return;const [w,h]=win.getContentSize(),tab=current();
+function layout(){if(!win||win.isDestroyed()||!side)return;hidePreview();const [w,h]=win.getContentSize(),tab=current(),right=state.settings.sidebarSide==='right',reserved=state.settings.sidebarMode==='pinned'?(state.settings.sidebarWidth||EXPANDED):WIDTH;
  splitIds=splitIds.filter(id=>state.tabs.some(t=>t.id===id&&m.isWebURL(t.url)&&!t.privateMode));
  const pageFullscreen=!!htmlFullscreen&&htmlFullscreen.id===state.active;
  const tiles=!splash&&!activePanel&&tab?.url?(pageFullscreen?[tab]:splitIds.includes(tab.id)&&splitIds.length>1?splitIds.map(id=>state.tabs.find(t=>t.id===id)):[tab]):[];
@@ -165,24 +187,34 @@ function layout(){if(!win||win.isDestroyed()||!side)return;const [w,h]=win.getCo
  if(changed){if(sidebarMounted){win.contentView.removeChildView(side);sidebarMounted=false;}for(const v of mountedViews){try{win.contentView.removeChildView(v);}catch{}}mountedViews=new Set(next);for(const v of next)win.contentView.addChildView(v);}
  mounted=views.get(state.active)||null;
  const cols=next.length>1?2:1,rows=next.length>2?2:1;
- next.forEach((v,i)=>{const x=WIDTH+Math.floor((i%cols)*(w-WIDTH)/cols),y=TOP+Math.floor(Math.floor(i/cols)*(h-TOP)/rows);v.setBounds(pageFullscreen?{x:0,y:0,width:Math.max(1,w),height:Math.max(1,h)}:{x,y,width:Math.max(1,Math.floor((w-WIDTH)/cols)),height:Math.max(1,Math.floor((h-TOP)/rows))});});
+ next.forEach((v,i)=>{const x=(right?0:reserved)+Math.floor((i%cols)*(w-reserved)/cols),y=TOP+Math.floor(Math.floor(i/cols)*(h-TOP)/rows);v.setBounds(pageFullscreen?{x:0,y:0,width:Math.max(1,w),height:Math.max(1,h)}:{x,y,width:Math.max(1,Math.floor((w-reserved)/cols)),height:Math.max(1,Math.floor((h-TOP)/rows))});});
  if(pageFullscreen||splash){if(sidebarMounted){win.contentView.removeChildView(side);sidebarMounted=false;}return;}
- if(!sidebarMounted){win.contentView.addChildView(side);sidebarMounted=true;}side.setBounds({x:0,y:TOP,width:expanded?EXPANDED:WIDTH,height:Math.max(1,h-TOP)});
+ if(!sidebarMounted){win.contentView.addChildView(side);sidebarMounted=true;}const sideWidth=expanded?(state.settings.sidebarWidth||EXPANDED):WIDTH;side.setBounds({x:right?w-sideWidth:0,y:TOP,width:sideWidth,height:Math.max(1,h-TOP)});
 }
 function select(id){const tab=state.tabs.find(t=>t.id===id);if(!tab)return;if(htmlFullscreen&&htmlFullscreen.id!==id)leaveHTMLFullscreen();if(!splitIds.includes(id))splitIds=[];state.active=id;tab.lastUsed=Date.now();state.workspace=tab.workspace;activePanel=tab.url?null:'home';layout();publish();}
 function openTab(url=null,priv=false,parent=null){const tab=m.newTab(url,state.workspace,priv);if(!priv&&parent)tab.parent=parent;tab.isolated=!priv&&state.isolatedWorkspaces.includes(state.workspace);state.tabs.push(tab);select(tab.id);return tab;}
 function reopen(){const t=state.closed.shift();if(t&&m.isWebURL(t.url)){if(state.workspaces.includes(t.workspace))state.workspace=t.workspace;const tab=openTab(t.url);tab.pinned=t.pinned;publish();}}
 function navigate(value){const url=m.normalizeURL(value);if(!url)return;const tab=current()||openTab();if(!m.sameOriginIcon(tab.url,url)){tab.favicon=null;}faviconJobs.delete(tab.id);tab.url=url;tab.title=url;delete tab.error;activePanel=null;const prior=views.get(tab.id);const v=attachView(tab);layout();if(prior)v.webContents.loadURL(url).catch(()=>{});publish();}
 function closeTab(id){const closing=state.tabs.find(t=>t.id===id);if(closing&&!closing.privateMode&&m.isWebURL(closing.url)&&closing.workspace===state.workspace){state.snapshots=wb.add(state.snapshots,m.snapshot(state,'Auto · before closing '+closing.title),50);}if(htmlFullscreen?.id===id)leaveHTMLFullscreen();const index=state.tabs.findIndex(t=>t.id===id);if(index<0)return;const tab=state.tabs[index],v=views.get(id);const saved=wb.savedTab(tab);if(saved)state.closed=wb.add(state.closed,saved,50);splitIds=splitIds.filter(x=>x!==id);if(v){if(mountedViews.has(v)){try{win.contentView.removeChildView(v);}catch{}mountedViews.delete(v);}if(v===mounted)mounted=null;v.webContents.close();views.delete(id);}requests.delete(id);faviconJobs.delete(id);delete state.nodes[id];state.tabs.splice(index,1);if(state.active===id){const next=state.tabs.find(t=>t.workspace===state.workspace);if(next)select(next.id);else openTab();}else {layout();publish();}}
-function panel(name){if(!['home','bookmarks','history','downloads','settings',...m.FEATURES.map(f=>f[0]),...m.EXTRA_TOOLS.map(f=>f[0])].includes(name))return;activePanel=name;layout();publish();}
+function panel(name){if(!['home','bookmarks','history','downloads','settings','customization',...m.FEATURES.map(f=>f[0]),...m.EXTRA_TOOLS.map(f=>f[0])].includes(name))return;activePanel=name;layout();publish();}
 function floating(){const tab=current();if(!tab||!m.isWebURL(tab.url))return;const s=session.fromPartition(tab.privateMode?'private-float-'+tab.id:partition(tab));secureSession(s);const f=new BrowserWindow({width:700,height:470,alwaysOnTop:true,autoHideMenuBar:true,webPreferences:{...safePreferences,session:s}});floatWindows.add(f);safeWebContents(f.webContents);f.loadURL(tab.url).catch(()=>{});f.on('closed',()=>floatWindows.delete(f));}
 function cleanText(v,max=100){return String(v??'').trim().slice(0,max);}
 function listURLs(v){return Array.isArray(v)?v.slice(0,20).map(m.normalizeURL).filter(Boolean):[];}
+function identityFile(){return path.join(app.getPath('userData'),'device-identity.enc');}
+function getIdentity(){try{if(!safeStorage.isEncryptionAvailable())return null;const x=JSON.parse(safeStorage.decryptString(fs.readFileSync(identityFile())));return ['host','guest'].includes(x.role)&&/^EWD2\.[A-Za-z0-9_-]{43}$/.test(x.code)?x:null;}catch{return null;}}
+function saveIdentity(x){if(!safeStorage.isEncryptionAvailable())throw Error('System encryption unavailable');if(!['host','guest'].includes(x?.role)||!/^EWD2\.[A-Za-z0-9_-]{43}$/.test(x.code))throw Error('Invalid identity');fs.writeFileSync(identityFile(),safeStorage.encryptString(JSON.stringify({role:x.role,code:x.code,clip:x.clip===true})),{mode:0o600});}
 async function handle(action,d){switch(action){
  case 'splashDone':splash=false;layout();publish();break;
- case 'hover':expanded=!!d||state.settings.pinned;layout();publish();break;
- case 'pin':state.settings.pinned=!state.settings.pinned;expanded=state.settings.pinned;layout();publish();break;
+ case 'expandManual':expanded=true;layout();publish();break;
+ case 'hover':expanded=state.settings.sidebarMode==='pinned'||(state.settings.sidebarMode!=='compact'&&(!!d||state.settings.pinned));layout();publish();break;
+ case 'pin':state.settings.pinned=!state.settings.pinned;state.settings.sidebarMode=state.settings.pinned?'pinned':'hover';expanded=state.settings.pinned;layout();publish();break;
  case 'new':openTab();break;
+ case 'identityGet':return getIdentity();
+ case 'identitySave':saveIdentity(d);break;
+ case 'identityForget':try{fs.unlinkSync(identityFile());}catch(e){if(e.code!=='ENOENT')throw e;}clipBaseline=null;break;
+ case 'clipBaseline':clipBaseline=clipboard.readText();break;
+ case 'clipPoll':{const value=clipboard.readText();const changed=value!==clipBaseline;clipBaseline=value;if(!changed||current()?.privateMode)return null;return require('./ecosystem.js').clipText(value);}
+ case 'clipReceive':{if(current()?.privateMode)break;const v=require('./ecosystem.js').clipText(d);if(v){clipBaseline=v;clipboard.writeText(v);}break;}
  case 'deviceOpen':if(require('./ecosystem.js').link(d))openTab(d.url);break;
  case 'deviceMerge':{const next=require('./ecosystem.js').mergeBookmarks(state.bookmarks,d);if(next.length!==state.bookmarks.length){state.bookmarks=next;publish();}break;}
  case 'private':openTab(null,true);break;
@@ -194,7 +226,9 @@ async function handle(action,d){switch(action){
  case 'bookmark':{const t=current();if(t&&!t.privateMode&&m.isWebURL(t.url)&&!state.bookmarks.some(b=>b.url===t.url))state.bookmarks.push({url:t.url,title:t.title});publish();break;}
  case 'unbookmark':state.bookmarks=state.bookmarks.filter(b=>b.url!==d);publish();break;
  case 'theme':if(m.THEMES.includes(d)){state.theme=d;publish();}break;
- case 'setting':if(['startup','sound'].includes(d?.key)){state.settings[d.key]=!!d.value;publish();}break;
+ case 'setting':if(['startup','sound'].includes(d?.key)){state.settings[d.key]=!!d.value;publish();}else{const value=homePrefs.setting(d?.key,d?.value);if(value!==undefined){state.settings[d.key]=value;if(d.key==='sidebarMode'){state.settings.pinned=value==='pinned';expanded=state.settings.pinned;}layout();publish();}}break;
+ case 'restoreClosed':{const i=state.closed.findIndex(x=>x.id===d);if(i>=0){const t=state.closed.splice(i,1)[0];if(m.isWebURL(t.url)){if(state.workspaces.includes(t.workspace))state.workspace=t.workspace;const opened=openTab(t.url);opened.pinned=t.pinned;publish();}}break;}
+ case 'dismissClosed':state.closed=state.closed.filter(t=>t.id!==d);publish();break;
  case 'snapshot':state.snapshots.unshift(m.snapshot(state,d));state.snapshots=state.snapshots.slice(0,50);publish();break;
  case 'restore':{const snap=state.snapshots.find(x=>x.id===d);if(snap){for(const item of snap.tabs){const t=openTab(m.isWebURL(item.url)?item.url:null);t.pinned=!!item.pinned;}publish();}break;}
  case 'node':{if(state.tabs.some(t=>t.id===d?.id&&!t.privateMode)&&Number.isFinite(d.x)&&Number.isFinite(d.y)){state.nodes[d.id]={x:Math.max(0,Math.min(1500,d.x)),y:Math.max(0,Math.min(1000,d.y))};persist();}break;}
@@ -237,7 +271,7 @@ async function handle(action,d){switch(action){
  case 'mediaMute':{const t=state.tabs.find(t=>t.id===d&&!t.privateMode),v=t&&views.get(t.id);if(v){v.webContents.setAudioMuted(!v.webContents.isAudioMuted());publish();}break;}
  case 'radarCheck':{const t=current(),v=t&&views.get(t.id);if(!t||t.privateMode||!v||!m.isWebURL(t.url))break;const origin=t.url;const body=await v.webContents.executeJavaScript("(()=>{const node=document.querySelector('article,main,[role=main]')||document.body;return (node?.innerText||'').slice(0,24000)})()",false).catch(()=>null);if(typeof body!=='string'||!body.trim()||t.url!==origin||!state.tabs.includes(t))break;
  const hash=require('node:crypto').createHash('sha256').update(body).digest('hex'),old=state.radar.find(x=>x.url===origin);state.radar=wb.add(state.radar.filter(x=>x.url!==origin),{url:origin,title:t.title,hash,time:Date.now(),status:!old?'Baseline saved':old.hash===hash?'Unchanged':'Text changed'});publish();break;}
- case 'previewLink':{const u=wb.url(d);if(!u)break;const s=session.fromPartition('preview-'+require('node:crypto').randomUUID());secureSession(s);const f=new BrowserWindow({width:820,height:640,parent:win,autoHideMenuBar:true,webPreferences:{...safePreferences,session:s}});floatWindows.add(f);safeWebContents(f.webContents);f.setMenu(null);f.loadURL(u).catch(()=>{});f.on('closed',()=>floatWindows.delete(f));break;}
+
  case 'vaultSave':{if(!safeStorage.isEncryptionAvailable())throw Error('OS encryption unavailable');const title=wb.trim(d?.title,100),value=wb.trim(d?.text,8000);if(!title||!value)break;state.vault=wb.add(state.vault,{id:require('node:crypto').randomUUID(),title,time:Date.now(),cipher:safeStorage.encryptString(value).toString('base64')},50);publish();break;}
  case 'vaultReveal':{if(!safeStorage.isEncryptionAvailable())throw Error('OS encryption unavailable');const v=state.vault.find(x=>x.id===d);if(!v)throw Error('Note not found');return {text:safeStorage.decryptString(Buffer.from(v.cipher,'base64'))};}
  case 'vaultDelete':state.vault=state.vault.filter(x=>x.id!==d);publish();break;
@@ -246,7 +280,7 @@ async function handle(action,d){switch(action){
  const c=await dialog.showMessageBox(win,{type:'warning',buttons:['Cancel','Load trusted extension'],cancelId:0,defaultId:0,message:'Load '+man.name.slice(0,100)+'?',detail:'Unpacked code can inspect or modify websites within granted permissions. Only load code from trusted sources. Declared access (may not be exhaustive): '+(permissions||'None listed')+'. This session only.'});if(c.response===1){await session.fromPartition('persist:elsewhere').extensions.loadExtension(dir,{allowFileAccess:false});publish();}break;}
  case 'extensionRemove':{const ext=session.fromPartition('persist:elsewhere').extensions;if(ext.getExtension(d)){ext.removeExtension(d);publish();}break;}
  case 'credentialSave':{if(!safeStorage.isEncryptionAvailable())throw Error('OS encryption unavailable');const url=wb.url(d?.url),username=wb.trim(d?.username,200),password=typeof d?.password==='string'?d.password.slice(0,1000):'';if(!url||!url.startsWith('https:')||!username||!password)throw Error('Use an HTTPS site, username and password.');const origin=new URL(url).origin;state.credentials=wb.add(state.credentials.filter(c=>c.origin!==origin||c.username!==username),{id:require('node:crypto').randomUUID(),origin,username,cipher:safeStorage.encryptString(password).toString('base64')},100);publish();break;}
- case 'credentialCopy':{if(!safeStorage.isEncryptionAvailable())throw Error('OS encryption unavailable');const x=state.credentials.find(c=>c.id===d);if(!x)throw Error('Credential not found');const currentTab=current();if(currentTab?.privateMode||!wb.url(currentTab?.url)||new URL(currentTab.url).origin!==x.origin)throw Error('Select a matching HTTPS website first.');const pw=safeStorage.decryptString(Buffer.from(x.cipher,'base64'));clipboard.writeText(pw);setTimeout(()=>{if(clipboard.readText()===pw)clipboard.clear();},30000);break;}
+ case 'credentialCopy':{if(!safeStorage.isEncryptionAvailable())throw Error('OS encryption unavailable');const x=state.credentials.find(c=>c.id===d);if(!x)throw Error('Credential not found');const currentTab=current();if(currentTab?.privateMode||!wb.url(currentTab?.url)||new URL(currentTab.url).origin!==x.origin)throw Error('Select a matching HTTPS website first.');const pw=safeStorage.decryptString(Buffer.from(x.cipher,'base64'));clipBaseline=pw;clipboard.writeText(pw);setTimeout(()=>{if(clipboard.readText()===pw)clipboard.clear();},30000);break;}
  case 'credentialRemove':state.credentials=state.credentials.filter(x=>x.id!==d);publish();break;
  case 'handoffExport':{const data=ms.seal(ms.bundle(state),d);const r=await dialog.showSaveDialog(win,{defaultPath:'elsewhere-handoff.ewsync',filters:[{name:'Encrypted Elsewhere handoff',extensions:['ewsync']}]});if(!r.canceled&&r.filePath)await fs.promises.writeFile(r.filePath,data,'utf8');break;}
  case 'handoffImport':{const r=await dialog.showOpenDialog(win,{properties:['openFile'],filters:[{name:'Encrypted Elsewhere handoff',extensions:['ewsync']}]});if(r.canceled||!r.filePaths[0])break;const file=r.filePaths[0];if((await fs.promises.stat(file)).size>1000000)throw Error('Bundle too large');const data=ms.open(await fs.promises.readFile(file,'utf8'),d);const c=await dialog.showMessageBox(win,{type:'question',buttons:['Cancel','Merge'],cancelId:0,defaultId:0,message:'Merge '+data.tabs.length+' tabs and '+data.bookmarks.length+' bookmarks?',detail:'Existing tabs and bookmarks are preserved. Imported tabs do not load until selected.'});if(c.response===1){state.bookmarks=ms.links([...state.bookmarks,...data.bookmarks],500);const existing=new Set(state.tabs.filter(t=>!t.privateMode).map(t=>t.url));for(const x of data.tabs){if(existing.has(x.url))continue;const t=m.newTab(x.url,state.workspace);t.title=x.title;t.pinned=x.pinned;t.isolated=state.isolatedWorkspaces.includes(state.workspace);state.tabs.push(t);existing.add(x.url);}publish();}break;}

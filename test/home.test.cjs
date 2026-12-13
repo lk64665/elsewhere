@@ -1,0 +1,4 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),home=require('../src/home.cjs');
+test('appearance controls only accept bounded enum and color values',()=>{assert.equal(home.setting('sidebarSide','right'),'right');assert.equal(home.setting('sidebarWidth',300),300);assert.equal(home.setting('sidebarWidth',5000),undefined);assert.equal(home.setting('accent','#123ABC'),'#123ABC');assert.equal(home.setting('accent','url(https://bad.test)'),undefined);assert.equal(home.setting('homeRecent',false),false);assert.equal(home.setting('unknown',true),undefined);});
+test('recent shortcuts reject private or non-web entries and deduplicate',()=>{const rows=[{url:'https://example.com/'},{url:'https://example.com/'},{url:'https://private.test',privateMode:true},{url:'file:///etc/passwd'}];assert.deepEqual(home.closedRows(rows),[rows[0]]);});

@@ -21,3 +21,7 @@ test('device sync requires mutual opt-in; handoffs explicit and pairing prefix s
  d.setSync(false);callbacks.onMessage({type:'snapshot',tabs:[link],bookmarks:[link]});assert.equal(merges.length,1);assert.equal(d.view().remote.tabs.length,0);
  assert(d.sendPage(link));assert(!d.sendPage({...link,privateMode:true}));callbacks.onMessage({type:'text',text:'hello'});assert.equal(d.view().inbox[0].text,'hello');d.disconnect();assert.equal(d.view().inbox.length,0);
 });
+test('clipboard text validation rejects pairing secrets, labels and common OTPs',()=>{
+ for(const text of ['EWD2.'+'a'.repeat(43),'password: secret','123456','https://example.com/?token=secret',''])assert.equal(e.clipText(text),null);
+ assert.equal(e.clipText('Meeting at noon'),'Meeting at noon');assert.deepEqual(e.validate({type:'clipboard',text:'A normal message'}),{type:'clipboard',text:'A normal message'});
+});

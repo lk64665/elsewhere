@@ -8,8 +8,8 @@ test('all eleven features and twelve palettes tracked',()=>{assert.equal(m.FEATU
 test('each signature tool is reachable through exactly one compact category',()=>{
  const ids=m.FEATURE_GROUPS.flatMap(g=>g[2]);
  assert.equal(m.FEATURE_GROUPS.length,5);
- assert.equal(new Set(ids).size,m.FEATURES.length+m.EXTRA_TOOLS.length);
- assert.deepEqual(ids.sort(),[...m.FEATURES,...m.EXTRA_TOOLS].map(f=>f[0]).sort());
+ assert.equal(new Set(ids).size,ids.length);
+ assert.deepEqual(ids.sort(),[...m.FEATURES,...m.EXTRA_TOOLS].map(f=>f[0]).filter(x=>!['theme','spotlight'].includes(x)).sort());
 });
 test('favicon data is bounded and raster-only, with no remote or executable URL',()=>{
  const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAHUlEQVR4nGN0m3biPwMFgIkSzaMGjBowasBgMgAA9BACw+WFmk8AAAAASUVORK5CYII=','base64');

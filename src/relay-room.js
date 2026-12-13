@@ -56,7 +56,7 @@ function createRelayRoom({onChange=()=>{},onMessage=()=>{},validate=root.Elsewhe
  function join(invitation){return connect('guest',String(invitation||'').trim());}
  function send(content){const m=validate?.(content);if(!m||!peerReady||status!=='connected'||ws?.readyState!==1)return false;
   if(utf8.encode(JSON.stringify({kind:'message',content:m})).length>MAX)return false;transmit(session,{kind:'message',content:m},true);return true;}
- return {view,create,join,send,disconnect};
+ return {view,create,join,send,disconnect,resume:(role,code)=>connect(role,code)};
 }
 const api={createRelayRoom,keys,seal,unseal,ENDPOINT};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ElsewhereRelay=api;
 })(globalThis);

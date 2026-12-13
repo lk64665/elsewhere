@@ -16,7 +16,6 @@ const TOOLS=[
  ['health','Browser Health','Tab and process diagnostics','prototype'],
  ['modules','Modular Browser','Hide optional tool entries','prototype'],
  ['radar','Web Radar','Compare explicitly captured page content','prototype'],
- ['preview','Link Preview','Open a URL in a temporary separate window','prototype'],
  ['dna','Tab DNA','Track links opened from other tabs','prototype'],
  ['vault','Digital Vault','OS-encrypted local text notes','prototype'],
  ['shortcuts','Web Shortcuts','Keyboard shortcut reference','prototype'],

@@ -64,6 +64,6 @@ jobs:
       - uses: actions/upload-artifact@v6
         with:
           name: elsewhere-android-debug
-          path: android/build/Elsewhere-0.5.2-debug.apk
+          path: android/build/Elsewhere-0.5.3-debug.apk
           if-no-files-found: error
           retention-days: 7
