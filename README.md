@@ -12,7 +12,7 @@
   ![Engine](https://img.shields.io/badge/engine-Chromium%20%2B%20Electron-5b9c91)
   ![Status](https://img.shields.io/badge/status-private%20prototype-e9a76c)
 
-  [Download Windows prototype](https://github.com/lk64665/elsewhere/actions/runs/49111027208/artifacts/16675520444) · [Build results](https://github.com/lk64665/elsewhere/actions/runs/49111027208) · [Development roadmap](./brain.md)
+  [Download Elsewhere v0.5.0](https://github.com/lk64665/elsewhere/releases/tag/v0.5.0) · [Build results](https://github.com/lk64665/elsewhere/actions/runs/49111027208) · [Development roadmap](./brain.md)
 </div>
 
 ## About Elsewhere
@@ -25,15 +25,17 @@ The project is designed for a small, private group of up to 10 invited users and
 
 ## Download
 
-The most recent Windows build is v0.5.0 (Windows job #10): all 25 CI tests and packaged smoke checks passed. The Android APK compiled, signed and verified in build #12; Node/Java handoff crypto tests passed. Android real-device testing, cross-city room tests and production security review remain pending. Artifacts expire after 7 days.
+The most recent Windows build is v0.5.0 (Windows job #10): all 25 CI tests and packaged smoke checks passed. The Android APK compiled, signed and verified in build #12; Node/Java handoff crypto tests passed. Android real-device testing, cross-city room tests and production security review remain pending. Release assets have no Actions-artifact expiry.
 
-[**Elsewhere Windows x64 (v0.5.0)**](https://github.com/lk64665/elsewhere/actions/runs/49109229104/artifacts/16674640889)
+[**Elsewhere Windows x64 (v0.5.0)**](https://github.com/lk64665/elsewhere/releases/tag/v0.5.0)
 
-The private GitHub Actions artifact includes an unsigned Windows installer and portable executable. GitHub sign-in and repository access are required. The artifact has a retention period; use the latest successful build in [Actions](https://github.com/lk64665/elsewhere/actions) if it expires. Windows may warn about unsigned software; do not bypass security warnings blindly.
+The private GitHub Release includes an unsigned Windows installer, portable executable, Android debug APK and SHA-256 checksums. GitHub sign-in and repository access are required. Release assets are separate from temporary GitHub Actions artifacts and remain available until removed. Windows may warn about unsigned software; do not bypass security warnings blindly.
 
-[**Elsewhere Android (v0.5.0 debug APK)**](https://github.com/lk64665/elsewhere/actions/runs/49111280256/artifacts/16675301025)
+[**Elsewhere Android (v0.5.0 debug APK)**](https://github.com/lk64665/elsewhere/releases/tag/v0.5.0)
 
-Both new artifacts are private and expire after seven days. Android package requires Android 8.0+; it is a debug prototype, not Play Store distribution. Export data before uninstalling it for a future version with a different debug key.
+All published release assets are private and have no seven-day artifact retention expiry. Android package requires Android 8.0+; it is a debug prototype, not Play Store distribution. Export data before uninstalling it for a future version with a different debug key.
+
+Future verified builds can be promoted without rebuilding via the manually triggered [release workflow](.github/workflows/release.yml). Each release checks the successful platform jobs, matching source versions, expected assets and checksums before publication.
 
 ## Browser experience
 
