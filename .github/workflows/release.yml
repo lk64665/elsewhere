@@ -5,15 +5,15 @@ on:
       version:
         description: Version without v prefix
         required: true
-        default: '0.5.0'
+        default: '0.5.1'
       windows_run:
         description: Run ID with successful Windows build
         required: true
-        default: '49111027208'
+        default: '49114479841'
       android_run:
         description: Run ID with successful Android build
         required: true
-        default: '49111280256'
+        default: '49114479841'
 permissions:
   actions: read
   contents: write
@@ -103,6 +103,16 @@ jobs:
 
           Access requires permission to this private repository. Release assets are separate from temporary Actions artifacts.
           NOTES
+          if [[ "$VERSION" == "0.5.1" ]]; then
+            cat >> release-notes.md <<'FIXES'
+
+          ## v0.5.1 fixes
+
+          - One-code encrypted relay rooms replace STUN gathering as the default. Direct mode remains optional and uses discovered candidates when gathering times out.
+          - Android native UI redesigned around bottom navigation, rounded address bar, overflow menu, home shortcuts and scrollable tab cards.
+          - Android debug APK is compiled and signature-verified, but physical phone/tablet UI testing is still pending.
+          FIXES
+          fi
           gh release create "$TAG" --target "$TARGET" --title "Elsewhere $VERSION" --notes-file release-notes.md --prerelease --draft release/*
           gh release view "$TAG" --json assets | jq -e '.assets | length == 4 and all(.size > 0)' >/dev/null
           gh release edit "$TAG" --draft=false
