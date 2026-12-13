@@ -1,5 +1,5 @@
 # Elsewhere — project brain / handoff
-**Owner:** Lakshay Bansal (lk64665) • **Initiated:** 2026-12-13 (IST) • **Version:** 0.1.0 prototype
+**Owner:** Lakshay Bansal (lk64665) • **Initiated:** 2026-12-13 (IST) • **Version:** 0.1.1 startup-fix prototype
 
 Read this file before development. Update it in the same commit as every meaningful change. Never mark a feature shipped until its acceptance tests pass on its intended OS. This file is the living source of truth, not a claim that future functionality already exists.
 
@@ -59,3 +59,5 @@ Private GitHub: https://github.com/lk64665/elsewhere — created 2026-12-13. No 
 - 2026-12-13 IST: First private Windows Actions build manually dispatched after checking included allowance. Run #1: https://github.com/lk64665/elsewhere/actions/runs/49097945269 — compiling, not yet validated. The workflow has a 20-minute cap. No paid infrastructure was purchased.
 
 - 2026-12-13 IST: Windows build #1 succeeded (dependency install, model tests, syntax validation, packaging, artifact upload). Artifact: https://github.com/lk64665/elsewhere/actions/runs/49097945269/artifacts/16669890450 (unsigned, runtime smoke test still pending). Updated checkout, setup-node and upload-artifact to v6, verified each upstream action uses node24. New workflow requires a separate validation run; original build's historical warning remains.
+
+- 2026-12-13 IST: User reported blank desktop + white sidebar in build #1. Reproduced Window.top conflict in V8 restricted global context. Renamed toolbar function and enclosed renderer in IIFE, added visible startup fallback, diagnostics, model regression tests and packaged Windows smoke test checking toolbar, new-tab page, sidebar and live tab/expand actions before uploading. Eight local tests and syntax checks passed; Windows runtime verification still pending.

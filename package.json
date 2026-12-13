@@ -1,7 +1,7 @@
 {
   "name": "elsewhere-browser",
   "productName": "Elsewhere",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "An original personal browser workspace",
   "main": "src/main.cjs",
@@ -9,8 +9,31 @@
     "start": "electron .",
     "test": "node --test test/*.test.cjs",
     "check": "node --check src/main.cjs && node --check src/preload.cjs && node --check src/ui.js && node --check src/model.cjs",
-    "dist:win": "electron-builder --win nsis portable --x64 --publish never"
+    "dist:win": "electron-builder --win nsis portable --x64 --publish never",
+    "smoke:win": "node test/launch-smoke.cjs"
   },
-  "devDependencies": {"electron": "45.7.0", "electron-builder": "^26.0.0"},
-  "build": {"appId": "dev.elsewhere.browser", "productName": "Elsewhere", "files": ["src/**/*", "assets/**/*", "package.json"], "win": {"icon": "assets/icon.ico", "target": ["nsis", "portable"]}, "nsis": {"oneClick": false, "allowToChangeInstallationDirectory": true}}
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "dev.elsewhere.browser",
+    "productName": "Elsewhere",
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "win": {
+      "icon": "assets/icon.ico",
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  }
 }
