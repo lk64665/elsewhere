@@ -7,12 +7,12 @@
 
   An original, colourful, local-first browsing workspace built for Windows and planned for Android.
 
-  ![Version](https://img.shields.io/badge/version-0.1.5-8d80bd)
+  ![Version](https://img.shields.io/badge/version-0.5.0-8d80bd)
   ![Platform](https://img.shields.io/badge/platform-Windows%20x64-427eaa)
   ![Engine](https://img.shields.io/badge/engine-Chromium%20%2B%20Electron-5b9c91)
   ![Status](https://img.shields.io/badge/status-private%20prototype-e9a76c)
 
-  [Download Windows prototype](https://github.com/lk64665/elsewhere/actions/runs/49109229104/artifacts/16674640889) · [Build results](https://github.com/lk64665/elsewhere/actions/runs/49104645562) · [Development roadmap](./brain.md)
+  [Download Windows prototype](https://github.com/lk64665/elsewhere/actions/runs/49111027208/artifacts/16675520444) · [Build results](https://github.com/lk64665/elsewhere/actions/runs/49111027208) · [Development roadmap](./brain.md)
 </div>
 
 ## About Elsewhere
@@ -21,15 +21,19 @@ Elsewhere is an independently developed browser for exploring, organizing and co
 
 The project is designed for a small, private group of up to 10 invited users and 20 approved devices. Development targets zero recurring infrastructure cost where practical. Windows is the first supported prototype platform; Android, cross-device sync and collaboration are planned, and iOS is deferred.
 
-> **Development status:** v0.1.5 is an experimental private prototype, not a security-audited production browser. The Windows build and automated launch checks have passed; some features are early prototypes or planned. Do not use it for sensitive browsing until further security and compatibility review.
+> **Development status:** v0.5.0 is an experimental private prototype, not a security-audited production browser. The Windows build and automated launch checks have passed; some features are early prototypes or planned. Do not use it for sensitive browsing until further security and compatibility review.
 
 ## Download
 
-The most recent verified build is v0.1.5 (Windows build #9). All 20 CI tests and the packaged runtime smoke suite passed. Cross-device compatibility and production security review remain pending.
+The most recent Windows build is v0.5.0 (Windows job #10): all 25 CI tests and packaged smoke checks passed. The Android APK compiled, signed and verified in build #12; Node/Java handoff crypto tests passed. Android real-device testing, cross-city room tests and production security review remain pending. Artifacts expire after 7 days.
 
-[**Elsewhere Windows x64 (v0.1.5)**](https://github.com/lk64665/elsewhere/actions/runs/49109229104/artifacts/16674640889)
+[**Elsewhere Windows x64 (v0.5.0)**](https://github.com/lk64665/elsewhere/actions/runs/49109229104/artifacts/16674640889)
 
 The private GitHub Actions artifact includes an unsigned Windows installer and portable executable. GitHub sign-in and repository access are required. The artifact has a retention period; use the latest successful build in [Actions](https://github.com/lk64665/elsewhere/actions) if it expires. Windows may warn about unsigned software; do not bypass security warnings blindly.
+
+[**Elsewhere Android (v0.5.0 debug APK)**](https://github.com/lk64665/elsewhere/actions/runs/49111280256/artifacts/16675301025)
+
+Both new artifacts are private and expire after seven days. Android package requires Android 8.0+; it is a debug prototype, not Play Store distribution. Export data before uninstalling it for a future version with a different debug key.
 
 ## Browser experience
 
@@ -226,7 +230,7 @@ Also planned: Android companion, same-device and remote authenticated sync, exte
 
 ## Combined v0.5.0 milestone (Windows + Android)
 
-This combines foundations from the v0.2–v0.5 roadmap into a single development milestone rather than claiming four production releases are complete. Windows runtime verification and Android compilation are required before distributing new artifacts.
+This combines foundations from the v0.2–v0.5 roadmap into a single development milestone rather than claiming four production releases are complete. Windows packaged runtime checks passed in build #10; Android compile/sign/verification succeeded in build #12. The initial Android job failed because the SDK was absent; retry #11 resolved the SDK and passed crypto tests but failed Java lambda compilation. Retry #12 corrected classpath and produced the APK.
 
 | Phase | Implemented in this milestone | Still incomplete |
 |---|---|---|
