@@ -1,5 +1,5 @@
 # Elsewhere — project brain / handoff
-**Owner:** Lakshay Bansal (lk64665) • **Initiated:** 2026-12-13 (IST) • **Version:** 0.1.3 shields/VPN/fullscreen prototype
+**Owner:** Lakshay Bansal (lk64665) • **Initiated:** 2026-12-13 (IST) • **Version:** 0.1.4 direct multiplayer prototype (build pending)
 
 Read this file before development. Update it in the same commit as every meaningful change. Never mark a feature shipped until its acceptance tests pass on its intended OS. This file is the living source of truth, not a claim that future functionality already exists.
 
@@ -25,7 +25,7 @@ Read this file before development. Update it in the same commit as every meaning
 | Tab Universe | Prototype: draggable persistent tab positions | Canvas graph edges, pan/zoom, grouping, drag testing |
 | Time Machine | Prototype: manually save/restore snapshots | Automatic bounded snapshots, preview, crash recovery |
 | Browser Memory | Prototype: title + URL search | Consent-based on-device page text and semantic index, deletion tests |
-| Multiplayer Browsing | Planned | Authenticated room invitations, encrypted shared state, WebRTC signaling, no cookie/session sharing |
+| Multiplayer Browsing | Prototype | Two peers, manual WebRTC offer/reply codes, explicitly shared HTTP(S) links and notes; authenticated rooms, automatic signaling and relay planned |
 | Performance Modes | Prototype: mode selector, process stats, manual background release | Implement and benchmark real per-mode policies; never discard active audio/form work without confirmation |
 | Living Interface | Prototype: 12 selectable palettes | Custom palette, blur, adaptive site colours, reduced motion |
 | Smart Shopping | Prototype: manual INR price entries | Supported-site adapters, robust price history, no purchase automation |
@@ -79,3 +79,5 @@ Private GitHub: https://github.com/lk64665/elsewhere — created 2026-12-13. No 
 - 2026-12-13 IST: Build #6 passed all 13 tests, downloaded both community filter lists, built executables, and passed real Windows startup/sidebar/favicon checks; HTML fullscreen request hung and artifact upload was withheld. Verified Electron v45 native source requests ELECTRON_FULLSCREEN explicitly; the existing deny-all permission handler rejected it. Narrowly allow normal fullscreen only for the active HTTP(S) content tab, retain deny for automatic fullscreen and sensitive permissions. Deferred native resize and bounded fullscreen promises. Added regression test (13 local pass; Ghostery integration only in CI). Build #7: https://github.com/lk64665/elsewhere/actions/runs/49104645562 — pending full runtime verification.
 
 - 2026-12-13 IST: Build #7 succeeded on Windows, all 14 unit tests passed; EasyList and EasyPrivacy both downloaded. Packaged smoke confirmed toolbar/new-tab/sidebar, new tab, native sidebar expansion, category menus, same-origin favicon, maximized startup, HTML fullscreen enter/exit and packaged Shields engine. Artifact: https://github.com/lk64665/elsewhere/actions/runs/49104645562/artifacts/16672207963. Actual YouTube playback, real VPN provider and production security audit remain pending. Expanded root README with all eleven signature features, new privacy controls, browser and appearance capabilities, planned multiplayer (shared tabs, scroll follow, live cursors, voice, notes, host controls), Android/auth/sync roadmap, verification and download. No feature code changed in documentation update.
+
+- 2026-12-13 IST: v0.1.4 adds manual two-person WebRTC invite/reply pairing, public STUN, encrypted data channel, explicit link/note sharing with bounded validation, no private-tab sharing and in-memory rooms. No backend or paid service; restrictive NAT may require TURN. Peer identity, group rooms, sync, voice and follow mode remain planned. Added unit tests and real packaged loopback WebRTC smoke gate; cross-city trial remains pending.

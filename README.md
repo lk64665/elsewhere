@@ -57,7 +57,7 @@ Elsewhere's Theme Studio currently supports these palettes. Future appearance im
 | **Tab Universe** | Prototype | Spatial canvas with draggable, locally saved tab positions. Planned: pan/zoom, connections between tabs and project clusters. |
 | **Time Machine** | Prototype | Manually save and restore workspace snapshots as tabs. Planned: automatic timeline, preview and crash recovery. |
 | **Browser Memory** | Prototype | Search locally stored visited page titles and URLs. Planned: consent-based page-text indexing and optional local semantic AI search. |
-| **Multiplayer Browsing** | Planned | Invite-only rooms, synchronized shared tabs, collaborative notes, presence, follow-mode scrolling, compatible-page cursors, voice chat and shared Tab Universe with host permissions. Never share login sessions, passwords or cookies. |
+| **Multiplayer Browsing** | v0.1.4 prototype (Windows build pending verification) | Direct two-person WebRTC rooms with manual invitation/reply codes, explicitly shared links and notes. Presence, synchronized scrolling, compatible-page cursors, voice, group rooms and host permissions remain planned. |
 | **Performance Modes** | Prototype | Process metrics, mode selection and explicitly confirmed background-tab release. Normal, Gaming, Study, Battery Saver and Maximum Performance are listed; distinct resource policies and benchmarking are pending. |
 | **Living Interface** | Prototype | Twelve colour palettes and Theme Studio. Planned: smooth adaptive website colors, custom themes and per-workspace appearances. |
 | **Smart Shopping** | Prototype | Local INR product watchlist and manual price records. Planned: supported-site price extraction, comparison and tracking. |
@@ -105,7 +105,7 @@ Planned private-account functionality:
 - WebRTC-based private multiplayer collaboration and shared rooms.
 - No public registration, credential export or private browsing synchronization.
 
-No authentication, sync or multiplayer backend is currently configured. Free-tier feasibility and encryption must be validated before enabling these services.
+No authentication, sync or multiplayer backend is currently configured. The v0.1.4 direct room prototype uses manual signaling and public STUN; authenticated invitations, automatic signaling, TURN relay and group collaboration remain planned.
 
 ## Technology stack
 
@@ -174,3 +174,13 @@ Elsewhere is an original Electron browser prototype, not a Min, Zen, Floorp, Bra
 Developed by **[Lakshay Bansal](https://github.com/lk64665)**.
 
 *Built for curiosity.*
+
+## Multiplayer quick start (v0.1.4 prototype)
+
+Both friends need the same new build. Open **Browser tools → Collaboration → Multiplayer Browsing**.
+1. The host selects **Create room**, then copies the invitation code to a trusted friend.
+2. The friend pastes it in **Join a friend**, clicks **Join room**, then copies the reply code back.
+3. The host pastes the reply and clicks **Connect**. Keep both browsers running.
+4. Once connected, use **Share current tab** or **Send note**. Shared links are opened only by an explicit click. Disconnect to end the session.
+
+Codes are not short passwords: they contain WebRTC network information and should only be sent to the intended friend using a trusted channel. The data channel is encrypted by WebRTC, but peer identity is not independently authenticated. Google public STUN is used to discover candidates; no TURN relay, backend, subscription or VPN is included. Restrictive NAT/firewalls may prevent connections across cities. Never send a link containing sensitive tokens, or sensitive notes. Private tabs cannot be shared. Room contents are ephemeral; opening a received link is normal browsing and may be recorded in local history. Windows packaged runtime and cross-city compatibility must be verified.

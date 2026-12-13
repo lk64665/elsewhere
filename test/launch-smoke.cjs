@@ -6,6 +6,6 @@ if(process.platform!=='win32')throw Error('Packaged Windows smoke test must run 
 const exe=path.join(__dirname,'../dist/win-unpacked/Elsewhere.exe');
 if(!fs.existsSync(exe))throw Error('Packaged executable missing: '+exe);
 const child=spawn(exe,['--smoke-test'],{stdio:'inherit',windowsHide:false});
-const timer=setTimeout(()=>{console.error('Smoke test timed out');child.kill();process.exitCode=1;},60000);
+const timer=setTimeout(()=>{console.error('Smoke test timed out');child.kill();process.exitCode=1;},100000);
 child.on('error',error=>{clearTimeout(timer);console.error(error);process.exitCode=1;});
 child.on('exit',code=>{clearTimeout(timer);process.exitCode=code===0?0:1;});

@@ -5,7 +5,7 @@ const FEATURES = [
  ['universe','Tab Universe','Spatial workspace canvas','prototype'],
  ['timeline','Time Machine','Save and restore workspace snapshots','prototype'],
  ['memory','Browser Memory','Search titles and addresses locally','prototype'],
- ['rooms','Multiplayer Browsing','Invite-only shared rooms','planned'],
+ ['rooms','Multiplayer Browsing','Direct two-person rooms','prototype'],
  ['performance','Performance Modes','Resource metrics and selectable policies','prototype'],
  ['theme','Living Interface','Colour themes and colour presets','prototype'],
  ['shopping','Smart Shopping','Manual watchlist and price log','prototype'],

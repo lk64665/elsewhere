@@ -82,6 +82,36 @@ function item(title,subtitle,actions=[]){const li=el('div','item'),m=el('div','m
 function heading(p,title,desc){p.append(el('h1','',title),el('p','muted',desc));}
 function notice(p,text){p.append(el('div','notice',text));}
 function go(url){send('navigate',url);}
+let room=null;
+const roomDraft={offer:'',answer:'',note:''};
+function renderRoom(p,t){
+ p.classList.add('room-panel');
+ heading(p,'Multiplayer Browsing','Connect privately with one friend, even in another city.');
+ if(!room)room=window.ElsewhereRooms.createRoom({onChange:()=>{if(state?.activePanel==='rooms'&&!sidebar)render();}});
+ const r=room.view();
+ p.append(el('div','room-status','Status: '+({idle:'Not connected',preparing:'Preparing connection code…',waiting:r.role==='host'?'Waiting for reply code':'Send your reply code to your friend',connecting:'Connecting…',connected:'Connected to your friend',error:'Connection ended'}[r.status]||r.status)));
+ if(r.error)notice(p,r.error);
+ const area=(placeholder,key,max=100000)=>{const a=el('textarea','room-code');a.placeholder=placeholder;a.setAttribute('aria-label',placeholder);a.maxLength=max;a.value=roomDraft[key];a.oninput=()=>{roomDraft[key]=a.value;};return a;};
+ if(['idle','error'].includes(r.status)){
+  notice(p,'One person creates a room. The other pastes the invitation code and sends back a reply code. Share codes privately: they contain network connection information. Direct connections use public STUN and can fail on restrictive networks; no relay is included.');
+  p.append(btn('Create room',()=>{roomDraft.offer=roomDraft.answer='';room.create();},'primary'),el('h2','','Join a friend'),area('Paste invitation code','offer'),btn('Join room',()=>room.join(roomDraft.offer),'primary'));
+ }else{
+  p.append(btn('Disconnect',()=>{roomDraft.offer=roomDraft.answer=roomDraft.note='';room.disconnect();}));
+  if(r.code&&r.status!=='connected'){
+   p.append(el('h2','',r.role==='host'?'1. Send this invitation to your friend':'2. Send this reply to your friend'));
+   const code=el('textarea','room-code');code.value=r.code;code.readOnly=true;code.setAttribute('aria-label','Your pairing code');p.append(code,btn('Copy code',async()=>{try{await api.send('roomCopy',r.code);notice(p,'Code copied. Send it privately to your friend.');}catch{code.select();notice(p,'Copy failed. Select the code and press Ctrl+C.');}},'primary'));
+   if(r.role==='host'&&r.status==='waiting')p.append(el('h2','','2. Paste your friend’s reply'),area('Paste reply code','answer'),btn('Connect',()=>room.apply(roomDraft.answer),'primary'));
+   if(r.role==='guest')notice(p,'Keep Elsewhere open until your friend pastes the reply. If the connection does not start, disconnect and create a fresh invitation.');
+  }
+ }
+ if(r.status==='connected'){
+  notice(p,'Only the links and notes you send are shared. Cookies, passwords, private tabs and browsing history stay on your device. Rooms end when you close the browser.');
+  const share=btn('Share current tab',()=>{if(t&&!t.privateMode&&!room.send({type:'tab',url:t.url,title:t.title}))notice(p,'Could not share this tab.');},'primary');share.disabled=!t||t.privateMode||!window.ElsewhereRooms.message({type:'tab',url:t.url,title:t.title});p.append(share);
+  p.append(el('h2','','Send a note'),area('Write a note','note',3000),btn('Send note',()=>{const text=roomDraft.note;roomDraft.note='';if(!room.send({type:'note',text})){roomDraft.note=text;notice(p,'Could not send note. Enter a message and check the connection.');}},'primary'),el('h2','','Shared in this room'));
+  for(const x of [...r.items].reverse())p.append(item((x.direction==='sent'?'You: ':'Friend: ')+(x.type==='tab'?x.title:x.text),x.type==='tab'?x.url:'Note',x.type==='tab'?[btn('Open',()=>go(x.url))]:[]));
+ }
+}
+window.addEventListener?.('beforeunload',()=>room?.disconnect());
 function renderPanel(p,name){const t=state.tabs.find(x=>x.id===state.active);
  if(name==='home'){const home=el('div','home'),hero=el('div','hero');hero.append(logo('hero-logo'),el('h1','','Where to?'),el('p','muted','A little more room for curiosity.'),makeAddress('',true));const q=el('div','quick');for(const id of ['universe','memory','timeline','network'])q.append(btn(glyphs[id]+'  '+state.features.find(f=>f[0]===id)[1],()=>send('panel',id)));hero.append(q);home.append(hero);p.append(home);return;}
  if(name==='universe'){heading(p,'Tab Universe','Arrange the tabs in your current workspace on a spatial canvas.');const canvas=el('div','canvas');let ix=0;for(const tab of state.tabs.filter(x=>x.workspace===state.workspace&&!x.privateMode)){const node=el('div','node',tab.title.slice(0,60)),pos=state.nodes[tab.id]||{x:25+(ix%4)*175,y:25+Math.floor(ix/4)*97};ix++;node.style.left=pos.x+'px';node.style.top=pos.y+'px';node.append(el('small','','Drag to arrange · double-click to open'));node.ondblclick=()=>send('select',tab.id);node.onpointerdown=e=>{node.setPointerCapture(e.pointerId);const sx=e.clientX,sy=e.clientY,ox=parseFloat(node.style.left),oy=parseFloat(node.style.top);node.onpointermove=e=>{node.style.left=Math.max(0,Math.min(canvas.clientWidth-160,ox+e.clientX-sx))+'px';node.style.top=Math.max(0,Math.min(canvas.clientHeight-75,oy+e.clientY-sy))+'px';};node.onpointerup=()=>{node.onpointermove=null;api.send('node',{id:tab.id,x:parseFloat(node.style.left),y:parseFloat(node.style.top)});};};canvas.append(node);}p.append(canvas);return;}
@@ -112,7 +142,7 @@ function renderPanel(p,name){const t=state.tabs.find(x=>x.id===state.active);
   if(name==='network'){heading(p,'Network Compass','Network adapter discovery — routing and reachability checks are not implemented yet.');notice(p,'No VPN or proxy is configured. Interface detection does not prove that a website is reachable through that interface. Automatic switching requires the Windows-specific routing module.');p.append(btn('Refresh adapters',()=>send('refresh')));for(const a of state.network)p.append(item(a.name,a.family+' · '+a.address));return;}
  if(name==='shopping'){heading(p,'Smart Shopping','Keep a local product watchlist and record prices in INR. Automatic extraction and tracking will be added later.');const r=el('div','row'),title=input('Product name'),url=input('Product URL'),price=input('Price (₹)','number');price.min='0';r.append(title,url,price,btn('Record price',()=>send('watch',{title:title.value,url:url.value,price:price.value}),'primary'));p.append(r);for(const w of state.watchlist){const prices=w.prices.map(x=>x.price);p.append(item(w.title,'Latest ₹'+prices.at(-1)+' · Lowest ₹'+Math.min(...prices)+' · '+prices.length+' records',[btn('Open',()=>go(w.url))]));}return;}
  if(name==='automation'){heading(p,'Browser Automations','Save repeatable sets of links and open them on demand. Background triggers and visual workflows are planned.');const r=el('div','row'),n=input('Workflow name'),u=input('URLs separated by commas');r.append(n,u,btn('Save',()=>send('automationSave',{name:n.value,urls:u.value.split(',').map(x=>x.trim())}),'primary'));p.append(r);for(const a of state.automations)p.append(item(a.name,a.urls.length+' URLs',[btn('Run',()=>{if(confirm('Open '+a.urls.length+' tabs?'))send('automationRun',a.id);})]));return;}
- if(name==='rooms'){heading(p,'Multiplayer Browsing','Invite-only research rooms and shared tabs.');notice(p,'Not connected yet. WebRTC signaling, encrypted collaboration, invitation rules and device limits will be implemented together. No browsing data is currently sent to a server.');return;}
+ if(name==='rooms'){renderRoom(p,t);return;}
  if(name==='settings'){heading(p,'Settings','Your browser, your rules.');const wr=el('div','row'),wi=input('New workspace name');wr.append(wi,btn('Create workspace',()=>send('workspaceAdd',wi.value),'primary'));p.append(wr);p.append(item('Startup animation','Show the approved Elsewhere intro',[btn(state.settings.startup?'On':'Off',()=>send('setting',{key:'startup',value:!state.settings.startup}))]),item('Startup chime','Play sound during startup',[btn(state.settings.sound?'On':'Off',()=>send('setting',{key:'sound',value:!state.settings.sound}))]),item('Sidebar','Hover to expand; pin to keep open',[btn(state.settings.pinned?'Pinned':'Auto',()=>send('pin'))]),item('Appearance','12 built-in colour palettes',[btn('Theme Studio',()=>send('panel','theme'))]),item('Accounts and sync','Invite-only, 10 users / 20 devices — planned'));return;}
  notice(p,'This feature is planned.');
 }

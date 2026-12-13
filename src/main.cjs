@@ -1,5 +1,5 @@
 'use strict';
-const {app,BrowserWindow,WebContentsView,ipcMain,session,dialog,shell,nativeTheme}=require('electron');
+const {app,BrowserWindow,WebContentsView,ipcMain,session,dialog,shell,nativeTheme,clipboard}=require('electron');
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const m=require('./model.cjs');
 const shieldModule=require('./shields.cjs'),shields=shieldModule.createShields(),vpn=require('./vpn.cjs');
@@ -58,6 +58,10 @@ async function runSmoke(){
   if(shields.status.includes('unavailable')||shields.status==='Basic protection')throw Error('packaged rule engine unavailable: '+shields.status);
   if(!shields.shouldBlock({shields:true},'https://example.com/',{url:'https://ads.doubleclick.net/banner.js',resourceType:'script'}))throw Error('ad block engine missed baseline test URL');
   console.log('SMOKE PASS: packaged Shields filter engine ('+shields.status+')');
+  await win.webContents.executeJavaScript("window.elsewhere.send('panel','rooms')");
+  await waitForChrome(win.webContents,'.room-panel','multiplayer panel');
+  if(!await win.webContents.executeJavaScript('window.ElsewhereRooms.smoke()'))throw Error('Multiplayer smoke failed');
+  console.log('SMOKE PASS: two WebRTC room peers exchanged a shared tab and note');
   server.close();app.exit(0);
  }catch(error){server?.close();console.error('SMOKE FAIL:',error.stack||error);app.exit(1);}
 }
@@ -176,6 +180,7 @@ async function handle(action,d){switch(action){
   if(choice.response!==1)break;
   try{await vpn.connect(name,dis);vpnMessage=dis?'Windows VPN disconnected.':'Windows VPN connection requested.';}catch(e){vpnMessage=e.message;}
   vpnProfiles=await vpn.profiles();publish();break;}
+ case 'roomCopy':if(typeof d==='string'&&d.length<=100000&&/^EW1\.[A-Za-z0-9+/=]+$/.test(d))clipboard.writeText(d);else throw Error('Invalid pairing code');break;
  case 'refresh':publish();break;
  case 'minimize':win.minimize();break;case 'maximize':win.isMaximized()?win.unmaximize():win.maximize();break;case 'quit':win.close();break;
  }return publicState();}
