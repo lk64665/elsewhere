@@ -10,7 +10,7 @@ function links(xs,max=100,budget=limit){const out=[],seen=new Set();let bytes=2;
 function snapshot(x){const active=link(x?.active);return {tabs:links(x?.tabs,30,4800),bookmarks:links(x?.bookmarks,100,4800),...(active&&enc.encode(JSON.stringify(active)).length<=2200?{active}:{})};}
 function clipText(value){if(typeof value!=='string'||!value.trim()||value.length>3000||enc.encode(value).length>10000)return null;
  // Never automatically relay pairing credentials, obvious tokens, OTPs or secrets labelled as such.
- if(/EW[RD]2\.[A-Za-z0-9_-]{43}|EW1\.|-----BEGIN [A-Z ]*PRIVATE KEY-----|(?:password|passphrase|api[_ -]?key|secret|token|otp)\s*[:=]|(?:^|\s)\d{4,8}(?:$|\s)|^eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.|^https?:\/\/[^\s]+[?&](?:token|key|code|password)=/i.test(value))return null;
+ if(/(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{16,}|AKIA[A-Z0-9]{16}|xox[baprs]-[A-Za-z0-9-]{10,})|EW[RD]2\.[A-Za-z0-9_-]{43}|EW1\.|-----BEGIN [A-Z ]*PRIVATE KEY-----|(?:password|passphrase|api[_ -]?key|secret|token|otp)\s*[:=]|(?:^|\s)\d{4,8}(?:$|\s)|^eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.|^https?:\/\/[^\s]+[?&](?:token|key|code|password)=/i.test(value))return null;
  return value;}
 function validate(x){
  if(!x||typeof x!=='object')return null;

@@ -127,3 +127,9 @@ Start immediately after the v0.5.3 baseline; pause feature expansion except crit
 - v1.0 public-ready gate: security and license audit, reproducible builds, compatible real-device tests, reliable verified updates, release notes/privacy disclosure, issue reporting and maintenance plan. Public repo visibility/distribution requires owner authorization. Estimate 4–8 weeks depending on test and signing availability; no claim of security-audited production status before gates pass.
 
 - v0.5.3 build #16 (49119042701) passed Windows and Android: 33 CI tests, live clipboard and reconnect checks, packaged Horizon dashboard/sidebar/preview/recovery test, APK crypto/compile/signature. Published permanent prerelease https://github.com/lk64665/elsewhere/releases/tag/v0.5.3; checked both artifact ZIP digests and published binary checksums. No physical device test or independent security audit yet.
+
+### v0.6.0 — targeted security & stability gate
+- Implemented main-frame/URL IPC authorization, payload bounds, isolated UI partition, deny-by-default shell permissions/downloads, remote sandbox preferences; preview HTTPS same-origin GET/HEAD policy (DNS rebinding remains a gap).
+- Fresh role-bound relay handshake v3 and per-session sequence rejection, no transport retention of clipboard messages, strengthened clipboard filtering and explicit main-process consent. Both peers must update; no insecure handshake fallback.
+- Atomic profile save/last-good backup and corruption quarantine/recovery; profile schema normalization and crash recovery. Android SSL-error cancellation, file-origin restrictions and pending clipboard purge.
+- Local syntax checks and 38 tests passed; one optional dependency test skipped locally. CI live relay, packaged Windows and Android build verification pending. No external audit or physical device coverage, no stable signing/updates yet. Build trigger restricted to version/package changes; documentation commits do not start CI.

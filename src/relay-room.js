@@ -22,31 +22,36 @@ async function unseal(key,id,message){
  return JSON.parse(new TextDecoder().decode(body));
 }
 function createRelayRoom({onChange=()=>{},onMessage=()=>{},validate=root.ElsewhereRooms?.message,endpoint=ENDPOINT,WebSocketClass=root.WebSocket}={}){
- let ws=null,session=0,role='',status='idle',code='',error='',items=[],timer=null,credentials=null,peerReady=false,sendChain=Promise.resolve(),receiveChain=Promise.resolve(),seen=new Set();
+ let ws=null,session=0,role='',status='idle',code='',error='',items=[],timer=null,credentials=null,peerReady=false,sendChain=Promise.resolve(),receiveChain=Promise.resolve(),seen=new Set(),localNonce='',remoteNonce='',sendSeq=0,receiveSeq=0;
  const view=()=>({role,status,code,error,items:[...items],transport:'relay'});
  const changed=()=>onChange(view());
- function disconnect(){session++;clearTimeout(timer);const old=ws;ws=null;credentials=null;peerReady=false;old?.close();status='idle';role='';code='';error='';items=[];seen.clear();changed();}
+ function resetPeer(){peerReady=false;localNonce=bytesTo64(crypto.getRandomValues(new Uint8Array(16)));remoteNonce='';sendSeq=0;receiveSeq=0;seen.clear();}
+ function disconnect(){session++;clearTimeout(timer);const old=ws;ws=null;credentials=null;peerReady=false;old?.close();status='idle';role='';code='';error='';items=[];localNonce='';remoteNonce='';sendSeq=receiveSeq=0;seen.clear();changed();}
  function fail(token,why){if(token!==session)return;disconnect();status='error';error=why;changed();}
  function transmit(token,value,record=false){
   sendChain=sendChain.then(async()=>{if(token!==session||!ws||ws.readyState!==1||!credentials)return;
    const frame=await seal(credentials.key,credentials.id,value);
    if(token!==session||!ws||ws.readyState!==1)return;
    if(ws.bufferedAmount>64000)throw Error('Connection busy. Retry.');
-   ws.send(frame);if(record){items=[...items,{...value.content,direction:'sent'}].slice(-50);changed();}
+   ws.send(frame);if(record){if(value.content?.type!=='clipboard'){items=[...items,{...value.content,direction:'sent'}].slice(-50);changed();}}
   }).catch(e=>fail(token,e.message||'Could not send')); 
  }
  async function connect(r,invitation){
   disconnect();const token=session;role=r;status='preparing';code=invitation;changed();
-  try{const nextCredentials=await keys(invitation);if(token!==session)return;credentials=nextCredentials;const socket=new WebSocketClass(endpoint+'/room/'+credentials.id+'?role='+r);ws=socket;
+  try{if(!['host','guest'].includes(r))throw Error('Invalid room role');const nextCredentials=await keys(invitation);if(token!==session)return;credentials=nextCredentials;resetPeer();const socket=new WebSocketClass(endpoint+'/room/'+credentials.id+'?role='+r);ws=socket;
    timer=setTimeout(()=>fail(token,'Room service did not respond. Check internet access, then retry or choose direct mode.'),12000);
    socket.onopen=()=>{if(token!==session)return;clearTimeout(timer);status=r==='host'?'waiting':'connecting';changed();if(r==='guest')timer=setTimeout(()=>fail(token,'Friend did not authenticate the room. Check the invitation and try again.'),15000);};
    socket.onmessage=e=>{receiveChain=receiveChain.then(async()=>{if(token!==session||typeof e.data!=='string'||e.data.length>24000)return;let frame;try{frame=JSON.parse(e.data)}catch{return;}
-    if(frame.type==='presence'){if(frame.count===2){transmit(token,{kind:'hello'});}else if(frame.count===1){peerReady=false;if(role==='guest'){fail(token,'Host disconnected. Ask your friend for a new code.');return;}status='waiting';changed();}return;}
+    if(frame.type==='presence'){if(frame.count===2&&!peerReady){transmit(token,{kind:'hello',v:3,role,nonce:localNonce});}else if(frame.count===1){resetPeer();if(role==='guest'){fail(token,'Host disconnected. Ask your friend for a new code.');return;}status='waiting';changed();}return;}
     if(frame.type!=='cipher'||seen.has(frame.iv))return;
     let value;try{value=await unseal(credentials.key,credentials.id,frame);}catch{return;}
     if(token!==session)return;seen.add(frame.iv);if(seen.size>512)seen.delete(seen.values().next().value);
-    if(value.kind==='hello'||value.kind==='ack'){if(value.kind==='hello')transmit(token,{kind:'ack'});peerReady=true;clearTimeout(timer);status='connected';changed();}
-    else if(peerReady&&value.kind==='message'){const content=validate?.(value.content);if(content){items=[...items,{...content,direction:'received'}].slice(-50);onMessage(content);changed();}}
+    if(!value||value.v!==3||value.role!==(role==='host'?'guest':'host'))return;
+    const validNonce=n=>typeof n==='string'&&/^[A-Za-z0-9_-]{22}$/.test(n);
+    if(value.kind==='hello'&&validNonce(value.nonce)){if(peerReady&&value.nonce!==remoteNonce)return;transmit(token,{kind:'ack',v:3,role,nonce:localNonce,echo:value.nonce});return;}
+    if(value.kind==='ack'&&validNonce(value.nonce)&&value.echo===localNonce&&!peerReady){remoteNonce=value.nonce;peerReady=true;clearTimeout(timer);status='connected';changed();return;}
+    if(peerReady&&value.kind==='message'&&value.from===remoteNonce&&value.to===localNonce&&Number.isSafeInteger(value.seq)&&value.seq>receiveSeq){receiveSeq=value.seq;const content=validate?.(value.content);if(content){if(content.type!=='clipboard')items=[...items,{...content,direction:'received'}].slice(-50);onMessage(content);if(content.type!=='clipboard')changed();}}
+
    }).catch(()=>fail(token,'Room connection interrupted'));};
    socket.onerror=()=>fail(token,'Room service could not connect. Check the invitation, host availability or network.');
    socket.onclose=()=>fail(token,'Room connection ended. Create or join a new room.');
@@ -55,7 +60,7 @@ function createRelayRoom({onChange=()=>{},onMessage=()=>{},validate=root.Elsewhe
  function create(){return connect('host',PREFIX+bytesTo64(crypto.getRandomValues(new Uint8Array(32))));}
  function join(invitation){return connect('guest',String(invitation||'').trim());}
  function send(content){const m=validate?.(content);if(!m||!peerReady||status!=='connected'||ws?.readyState!==1)return false;
-  if(utf8.encode(JSON.stringify({kind:'message',content:m})).length>MAX)return false;transmit(session,{kind:'message',content:m},true);return true;}
+  const value={kind:'message',v:3,role,from:localNonce,to:remoteNonce,seq:sendSeq+1,content:m};if(utf8.encode(JSON.stringify(value)).length>MAX)return false;sendSeq++;transmit(session,value,true);return true;}
  return {view,create,join,send,disconnect,resume:(role,code)=>connect(role,code)};
 }
 const api={createRelayRoom,keys,seal,unseal,ENDPOINT};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ElsewhereRelay=api;

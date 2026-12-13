@@ -1,5 +1,8 @@
 name: Validate and build Windows and Android prototypes
 on:
+  push:
+    branches: [main]
+    paths: [package.json]
   workflow_dispatch:
     inputs:
       windows:
@@ -12,7 +15,7 @@ on:
         default: true
 jobs:
   windows:
-    if: inputs.windows
+    if: github.event_name == 'push' || inputs.windows
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
@@ -40,7 +43,7 @@ jobs:
           retention-days: 7
 
   android:
-    if: inputs.android
+    if: github.event_name == 'push' || inputs.android
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -64,6 +67,6 @@ jobs:
       - uses: actions/upload-artifact@v6
         with:
           name: elsewhere-android-debug
-          path: android/build/Elsewhere-0.5.3-debug.apk
+          path: android/build/Elsewhere-0.6.0-debug.apk
           if-no-files-found: error
           retention-days: 7
