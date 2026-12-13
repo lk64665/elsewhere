@@ -23,6 +23,7 @@ const TOOLS=[
  ['extensions','Extension Lab','Review and load local unpacked extensions','prototype'],
  ['migration','Smart Import','Import bookmark HTML from another browser','prototype'],
  ['credentials','Password Vault','OS-encrypted site credentials, manual copy','prototype'],
+ ['ecosystem','Device Link','Live encrypted Windows and Android continuity','prototype'],
  ['handoff','Encrypted Device Handoff','Transfer URLs and bookmarks with a passphrase','prototype'],
  ['updates','Update Center','Review verified manual builds','prototype'],
  ['smartmemory','Memory Search','Rank saved webpage text by keyword relevance','prototype']

@@ -25,6 +25,8 @@ jobs:
       - run: npm run check
       - name: Verify deployed room relay
         run: node scripts/test-relay-live.cjs
+      - name: Verify deployed cross-device ecosystem
+        run: node scripts/test-ecosystem-live.cjs
       - run: npm run filters:fetch
       - run: npm run dist:win
         env:
@@ -62,6 +64,6 @@ jobs:
       - uses: actions/upload-artifact@v6
         with:
           name: elsewhere-android-debug
-          path: android/build/Elsewhere-0.5.1-debug.apk
+          path: android/build/Elsewhere-0.5.2-debug.apk
           if-no-files-found: error
           retention-days: 7

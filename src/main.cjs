@@ -183,6 +183,8 @@ async function handle(action,d){switch(action){
  case 'hover':expanded=!!d||state.settings.pinned;layout();publish();break;
  case 'pin':state.settings.pinned=!state.settings.pinned;expanded=state.settings.pinned;layout();publish();break;
  case 'new':openTab();break;
+ case 'deviceOpen':if(require('./ecosystem.js').link(d))openTab(d.url);break;
+ case 'deviceMerge':{const next=require('./ecosystem.js').mergeBookmarks(state.bookmarks,d);if(next.length!==state.bookmarks.length){state.bookmarks=next;publish();}break;}
  case 'private':openTab(null,true);break;
  case 'select':select(d);break;case 'close':closeTab(d);break;case 'navigate':navigate(d);break;
  case 'panel':panel(d);if(d==='vpn'){vpnProfiles=await vpn.profiles();vpnMessage=vpnProfiles.length?'':'No configured user VPN profiles found. Configure one in Windows Settings.';publish();}break;
@@ -255,7 +257,7 @@ async function handle(action,d){switch(action){
  case 'roomFileSave':{const file=require('./rooms.js').message(d);if(file?.type!=='file')throw Error('Invalid room file');const r=await dialog.showSaveDialog(win,{defaultPath:file.name});if(!r.canceled&&r.filePath)await fs.promises.writeFile(r.filePath,Buffer.from(file.data,'base64'),{flag:'wx'});break;}
  case 'roomSharePlayback':{const t=current(),v=t&&views.get(t.id);if(!t||t.privateMode||!v||!m.isWebURL(t.url))throw Error('Select the video tab first.');const value=await v.webContents.executeJavaScript("(()=>{const v=document.querySelector('video');return v?{time:v.currentTime,paused:v.paused}:null})()");if(!value)throw Error('No video found');return {type:'playback',url:t.url,...value};}
  case 'roomApplyPlayback':{const x=require('./rooms.js').message(d),t=current(),v=t&&views.get(t.id);if(x?.type!=='playback'||!t||t.privateMode||!v||t.url!==x.url)throw Error('Select the exact shared video page first.');await v.webContents.executeJavaScript("(async()=>{const v=document.querySelector('video');if(!v)throw Error('No video');v.currentTime="+JSON.stringify(x.time)+";"+(x.paused?"v.pause()":"await v.play()")+"})()",true);break;}
- case 'roomCopy':if(typeof d==='string'&&d.length<=100000&&(/^(EW1\.[A-Za-z0-9+/=]+|EWR2\.[A-Za-z0-9_-]{43})$/.test(d)))clipboard.writeText(d);else throw Error('Invalid pairing code');break;
+ case 'roomCopy':if(typeof d==='string'&&d.length<=100000&&(/^(EW1\.[A-Za-z0-9+/=]+|EW[RD]2\.[A-Za-z0-9_-]{43})$/.test(d)))clipboard.writeText(d);else throw Error('Invalid pairing code');break;
  case 'refresh':publish();break;
  case 'minimize':win.minimize();break;case 'maximize':win.isMaximized()?win.unmaximize():win.maximize();break;case 'quit':win.close();break;
  }return publicState();}

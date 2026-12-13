@@ -21,7 +21,7 @@ async function unseal(key,id,message){
  const body=await crypto.subtle.decrypt({name:'AES-GCM',iv,additionalData:utf8.encode('elsewhere-relay-v2:'+id)},key,data);
  return JSON.parse(new TextDecoder().decode(body));
 }
-function createRelayRoom({onChange=()=>{},validate=root.ElsewhereRooms?.message,endpoint=ENDPOINT,WebSocketClass=root.WebSocket}={}){
+function createRelayRoom({onChange=()=>{},onMessage=()=>{},validate=root.ElsewhereRooms?.message,endpoint=ENDPOINT,WebSocketClass=root.WebSocket}={}){
  let ws=null,session=0,role='',status='idle',code='',error='',items=[],timer=null,credentials=null,peerReady=false,sendChain=Promise.resolve(),receiveChain=Promise.resolve(),seen=new Set();
  const view=()=>({role,status,code,error,items:[...items],transport:'relay'});
  const changed=()=>onChange(view());
@@ -46,7 +46,7 @@ function createRelayRoom({onChange=()=>{},validate=root.ElsewhereRooms?.message,
     let value;try{value=await unseal(credentials.key,credentials.id,frame);}catch{return;}
     if(token!==session)return;seen.add(frame.iv);if(seen.size>512)seen.delete(seen.values().next().value);
     if(value.kind==='hello'||value.kind==='ack'){if(value.kind==='hello')transmit(token,{kind:'ack'});peerReady=true;clearTimeout(timer);status='connected';changed();}
-    else if(peerReady&&value.kind==='message'){const content=validate?.(value.content);if(content){items=[...items,{...content,direction:'received'}].slice(-50);changed();}}
+    else if(peerReady&&value.kind==='message'){const content=validate?.(value.content);if(content){items=[...items,{...content,direction:'received'}].slice(-50);onMessage(content);changed();}}
    }).catch(()=>fail(token,'Room connection interrupted'));};
    socket.onerror=()=>fail(token,'Room service could not connect. Check the invitation, host availability or network.');
    socket.onclose=()=>fail(token,'Room connection ended. Create or join a new room.');

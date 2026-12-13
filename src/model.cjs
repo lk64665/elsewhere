@@ -30,7 +30,7 @@ const MAX_FAVICON_BYTES=96*1024;
 const EXTRA_TOOLS=[['shields','Ad & tracker blocker','Network filter protection','prototype'],['vpn','VPN','Windows VPN profile controls','prototype'],...wb.TOOLS];
 const FEATURE_GROUPS=[
  ['workspace','Workspace & memory',['universe','timeline','memory','floating','spotlight','archive','canvas','reader','split','capsules','clipboard','profiles','dna','preview','migration','smartmemory']],
- ['collaboration','Collaboration',['rooms','handoff']],
+ ['collaboration','Collaboration',['ecosystem','rooms','handoff']],
  ['privacy','Performance & privacy',['performance','privacy','network','shields','vpn','health','media','vault','credentials','extensions']],
  ['appearance','Appearance',['theme','modules','shortcuts','updates']],
  ['shopping','Shopping & automation',['shopping','automation','downloads','radar']]

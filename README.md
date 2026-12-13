@@ -254,3 +254,15 @@ To build Android locally on Linux, install JDK 17, Android SDK platform 35 and b
 - Existing test APK was debug signed with an ephemeral key. Export data before uninstall/reinstall if Android rejects an update with a different signature.
 
 Release source for the isolated relay is in `relay/worker.mjs`. Cloudflare's Free plan supports SQLite Durable Objects; this deployment uses existing account resources without upgrading a plan. Account billing visibility is unavailable to the connector, so current account subscription or future usage costs cannot be independently verified.
+
+## v0.5.2 — Device Link ecosystem
+
+Device Link is separate from Multiplayer Browsing. On Windows, select the ↔ toolbar button or Collaboration → Device Link. On Android, tap ⋮ → Device Link. Create a private EWD2 invitation, copy it to the other device, then join. Both apps need internet access and must remain running. No VPN or account is needed.
+
+- **Live Continuity:** enable sync on both devices to see the other device's current page and live HTTPS tab list. Tap Resume/Open to continue in a new tab.
+- **Bookmark union:** the same opt-in merges shared HTTPS bookmarks into each device's local library; deletions do not propagate. Local items are preserved within platform limits.
+- **Instant handoff:** explicitly send your current page or typed/pasted text; it arrives in an inbox, never automatically navigates or overwrites the clipboard.
+- **Private by design:** random invitations and AES-GCM encrypted messages reuse the existing relay. Keep the invitation private; do not share URLs containing authentication tokens. Private desktop tabs, cookies, passwords, history, and browsing page contents are not included.
+- **Android multiplayer:** create/join encrypted EWR2 friend rooms with Windows, share HTTPS pages and text, and view received links. Legacy EW1 direct mode is desktop-only.
+- Pairing is session-based: one peer per device link, both apps must stay open, no cloud archive, account, automatic background reconnect, or offline sync. Only bounded snapshots (up to 30 tabs and 100 bookmarks, with byte limits) are exchanged; oversized URLs or entries may be omitted. Existing encrypted file handoff remains available.
+- Release status: source implementation; platform build and live-relay checks are required before publishing a release. Real Android/Windows hardware interaction must still be verified.

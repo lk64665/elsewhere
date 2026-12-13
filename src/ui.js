@@ -5,7 +5,7 @@ function bootFailure(error){console.error('Elsewhere renderer failed:',error);co
 if(!api||typeof api.state!=='function'||typeof api.onState!=='function'){bootFailure(new Error('Browser bridge unavailable'));return;}
 const palettes={
  Lavender:['#f8f6fc','#dedaf1','#8170b3','#332b4e'],Ocean:['#f0f8fc','#c7deee','#467eaa','#224258'],Sakura:['#fff6f9','#f4dce7','#bb7697','#673c50'],Matcha:['#f4f8ee','#dce6cc','#7b925e','#3d5133'],Peach:['#fff5ec','#f6d9c3','#c78457','#6d4830'],Butter:['#fffbec','#f4e8b6','#a78c34','#695a31'],Midnight:['#14151e','#35364a','#8985c9','#e3e2f2'],Cherry:['#fff0f2','#f0c5cc','#b45d70','#702f40'],Glacier:['#f1faf9','#cce9e6','#5a9f9a','#285954'],'Lilac Blue':['#f2f5fd','#d3e0f8','#7785c7','#39466c'],Rosewood:['#382730','#785461','#e3a6b5','#f5dbe4'],Graphite:['#202124','#47494d','#aeb4bc','#e7e8ea']};
-const glyphs={extensions:'⊞',migration:'⇥',credentials:'⚿',handoff:'↔',updates:'↻',smartmemory:'⌕',radar:'◉',preview:'↗',dna:'⌘',vault:'▣',shortcuts:'⌨',spotlight:'⌘',archive:'▧',canvas:'▣',reader:'▤',downloads:'↓',split:'▥',media:'♫',capsules:'◫',clipboard:'▣',profiles:'♙',health:'♡',modules:'✳',universe:'◉',timeline:'◷',memory:'⌕',rooms:'♧',performance:'⚡',theme:'◐',shopping:'◇',floating:'▣',privacy:'⬡',shields:'⛨',vpn:'⌁',automation:'↯',network:'⌁',home:'⌂',bookmarks:'☆',history:'◷',settings:'⚙'};
+const glyphs={ecosystem:'↔',extensions:'⊞',migration:'⇥',credentials:'⚿',handoff:'↔',updates:'↻',smartmemory:'⌕',radar:'◉',preview:'↗',dna:'⌘',vault:'▣',shortcuts:'⌨',spotlight:'⌘',archive:'▧',canvas:'▣',reader:'▤',downloads:'↓',split:'▥',media:'♫',capsules:'◫',clipboard:'▣',profiles:'♙',health:'♡',modules:'✳',universe:'◉',timeline:'◷',memory:'⌕',rooms:'♧',performance:'⚡',theme:'◐',shopping:'◇',floating:'▣',privacy:'⬡',shields:'⛨',vpn:'⌁',automation:'↯',network:'⌁',home:'⌂',bookmarks:'☆',history:'◷',settings:'⚙'};
 let state, hoverTimer, splashStarted=false, editing=false;
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 const btn=(text,fn,cls='',title='')=>{const b=el('button',cls,text);b.type='button';b.title=title||text;b.addEventListener('click',fn);return b;};
@@ -77,7 +77,7 @@ function renderSidebar(){
  root.replaceChildren(box);box.scrollTop=scroll;
 }
 function makeAddress(value='',large=false){const form=el('form',large?'search':'address'),i=input(large?'Find your elsewhere…':'Search or enter a URL');i.value=value;i.addEventListener('focus',()=>editing=true);i.addEventListener('blur',()=>editing=false);form.addEventListener('submit',e=>{e.preventDefault();editing=false;send('navigate',i.value);});form.append(i);if(large){const enter=btn('↗',()=>{},'primary');enter.type='submit';form.append(enter);}return form;}
-function renderToolbar(){const r=el('header','top'),t=state.tabs.find(x=>x.id===state.active);r.append(logo('logo'),btn('‹',()=>send('back'),'','Back'),btn('›',()=>send('forward'),'','Forward'),btn('⟳',()=>send('reload'),'','Reload'),makeAddress(t?.url||''),btn('⌘',()=>send('panel','spotlight'),'','Spotlight (Ctrl+Space)'),btn('☆',()=>send('bookmark'),'','Bookmark'),btn('⛨',()=>send('panel','shields'),'','Ad & tracker blocker'),btn('−',()=>send('minimize')),btn('□',()=>send('maximize')),btn('×',()=>send('quit'),'window-close'));return r;}
+function renderToolbar(){const r=el('header','top'),t=state.tabs.find(x=>x.id===state.active);r.append(logo('logo'),btn('‹',()=>send('back'),'','Back'),btn('›',()=>send('forward'),'','Forward'),btn('⟳',()=>send('reload'),'','Reload'),makeAddress(t?.url||''),btn('⌘',()=>send('panel','spotlight'),'','Spotlight (Ctrl+Space)'),btn('☆',()=>send('bookmark'),'','Bookmark'),btn(eco?.view().status==='connected'?'↔ '+(eco.view().peer?.platform||'Linked')+(eco.view().inbox.length?' · '+eco.view().inbox.length:''):'↔',()=>send('panel','ecosystem'),'','Device Link'),btn('⛨',()=>send('panel','shields'),'','Ad & tracker blocker'),btn('−',()=>send('minimize')),btn('□',()=>send('maximize')),btn('×',()=>send('quit'),'window-close'));return r;}
 function item(title,subtitle,actions=[]){const li=el('div','item'),m=el('div','main');m.append(el('div','',title));if(subtitle)m.append(el('small','',subtitle));li.append(m,...actions);return li;}
 function heading(p,title,desc){p.append(el('h1','',title),el('p','muted',desc));}
 function notice(p,text){p.append(el('div','notice',text));}
@@ -123,7 +123,40 @@ window.addEventListener?.('beforeunload',()=>room?.disconnect());
 const match=(query,...values)=>query.trim().toLowerCase().split(/\s+/).every(x=>values.join(' ').toLowerCase().includes(x));
 const nonPrivate=()=>state.tabs.filter(t=>!t.privateMode&&t.url);
 let spotlightQuery='',splitSelection=new Set(),readingId=null;
+let eco=null,ecoDraft={code:'',text:''},ecoError='';
+function deviceLink(){
+ if(!eco)eco=window.ElsewhereEcosystem.createEcosystem({platform:'Windows',onChange:()=>{if(state&&!sidebar){if(state.activePanel==='ecosystem')render();else if(!editing&&!state.splash)render();}},onBookmarks:rows=>api.send('deviceMerge',rows).catch(()=>{}),onHandoff:()=>{}});
+ return eco;
+}
+function syncDevice(){if(eco&&state)eco.setLocal({tabs:state.tabs,bookmarks:state.bookmarks,active:state.tabs.find(x=>x.id===state.active)});}
+function renderEcosystem(p,t){
+ const e=deviceLink(),v=e.view();syncDevice();
+ heading(p,'Device Link','Your Windows PC and Android phone, together.');
+ p.append(item(v.status==='connected'?'Connected · '+(v.peer?.platform||'Authenticating'):v.status==='waiting'?'Ready to pair':v.status==='error'?'Connection ended':v.status==='idle'?'Not connected':v.status,'Private end-to-end encrypted link · one trusted device at a time'));
+ if(v.error||ecoError)notice(p,v.error||ecoError);
+ const field=(hint,key)=>{const a=el('textarea','room-code');a.placeholder=hint;a.value=ecoDraft[key];a.maxLength=key==='code'?80:3000;a.oninput=()=>ecoDraft[key]=a.value;return a;};
+ if(['idle','error'].includes(v.status)){
+  p.append(btn('Pair a device',()=>{ecoError='';e.create();},'primary'),el('h2','','Or enter a pairing code'),field('EWD2 invitation','code'),btn('Join device',()=>{try{ecoError='';e.join(ecoDraft.code);}catch(err){ecoError=err.message;render();}},'primary'));
+ }else{
+  p.append(btn('Disconnect',()=>e.disconnect()));
+  if(v.role==='host'&&v.status==='waiting'){const c=el('textarea','room-code');c.readOnly=true;c.value=v.code;p.append(c,btn('Copy private pairing code',()=>api.send('roomCopy',v.code),'primary'));notice(p,'On Android, open ⋮ → Device Link → Join device. Keep both apps open.');}
+  if(v.status==='connected'){
+   p.append(item('Live Continuity',v.enabled?(v.peer?.sync?'Both devices sharing tabs & bookmarks':'Waiting for the other device to enable sync'):'Off — nothing is synced automatically',[btn(v.enabled?'Pause sync':'Enable sync',()=>e.setSync(!v.enabled),'primary')]));
+   notice(p,'Both devices must opt in. Sync sends up to 30 HTTPS tabs and 100 bookmarks within a bounded snapshot budget; bookmarks merge without deleting local data. URLs can contain sensitive information. Private tabs, history, cookies and passwords are excluded.');
+   const share=btn('Continue on other device',()=>{if(!e.sendPage(t))notice(p,'Current tab cannot be sent.');},'primary');share.disabled=!window.ElsewhereEcosystem.link(t);p.append(share,el('h2','','Send text'),field('Type or paste text to send','text'),btn('Send text',()=>{if(e.sendText(ecoDraft.text)){ecoDraft.text='';render();}else notice(p,'Enter up to 3,000 characters.');}));
+   if(v.remote.active)p.append(item('Continue where you left off · '+v.remote.active.title,v.remote.active.url,[btn('Resume here',()=>api.send('deviceOpen',v.remote.active),'primary')]));
+   p.append(el('h2','','Live tabs on '+(v.peer?.platform||'other device')));
+   if(!v.remote.tabs.length)notice(p,'No remote tabs shared yet.');
+   for(const l of v.remote.tabs)p.append(item(l.title,l.url,[btn('Open here',()=>api.send('deviceOpen',l))]));
+   p.append(el('h2','','Received handoffs'));if(!v.inbox.length)notice(p,'Nothing received yet.');
+   for(const x of v.inbox)p.append(x.type==='text'?item('Received text',x.text,[btn('Copy',()=>api.send('copyText',x.text))]):item(x.title,x.url,[btn('Open here',()=>api.send('deviceOpen',x))]));
+   if(v.inbox.length)p.append(btn('Clear received handoffs',()=>e.clearInbox()));
+  }
+ }
+}
+window.addEventListener?.('beforeunload',()=>eco?.disconnect());
 function renderWorkbench(p,name,t){
+ if(name==='ecosystem'){renderEcosystem(p,t);return true;}
  if(name==='extensions'){
   heading(p,'Extension Lab','Load a trusted local unpacked Chrome extension into the shared desktop browsing session. Electron supports only a subset of extension APIs. Chrome Web Store installation and persistence are not supported.');
   p.append(btn('Review local extension',()=>api.send('extensionLoad').catch(e=>notice(p,e.message)),'primary'));for(const x of state.extensions||[])p.append(item(x.name,x.version,[btn('Unload',()=>send('extensionRemove',x.id))]));return true;
@@ -275,7 +308,7 @@ function renderPanel(p,name){const t=state.tabs.find(x=>x.id===state.active);if(
  notice(p,'This feature is planned.');
 }
 function render(){theme();if(sidebar){renderSidebar();return;}if(state.splash){if(splashStarted)return;splashStarted=true;const s=el('div','splash'),v=el('video');v.src='../assets/startup.mp4';v.autoplay=true;v.playsInline=true;v.muted=!state.settings.sound;v.onended=()=>send('splashDone');v.onerror=()=>send('splashDone');s.append(v,btn('Skip',()=>send('splashDone')));root.replaceChildren(s);return;}if(editing)return;root.replaceChildren(renderToolbar());if(state.activePanel){const p=el('section','panel');renderPanel(p,state.activePanel);root.append(p);}else if(state.tabs.find(x=>x.id===state.active)?.error){const t=state.tabs.find(x=>x.id===state.active);root.append(el('div','error',t.error));}}
-api.onState(s=>{try{const same=state&&!sidebar&&state.expanded!==s.expanded&&JSON.stringify({...state,expanded:undefined,metrics:undefined,requests:undefined})===JSON.stringify({...s,expanded:undefined,metrics:undefined,requests:undefined});state=s;if(!same)render();}catch(error){bootFailure(error);}});api.state().then(s=>{state=s;render();}).catch(bootFailure);
+api.onState(s=>{try{const same=state&&!sidebar&&state.expanded!==s.expanded&&JSON.stringify({...state,expanded:undefined,metrics:undefined,requests:undefined})===JSON.stringify({...s,expanded:undefined,metrics:undefined,requests:undefined});state=s;syncDevice();if(!same)render();}catch(error){bootFailure(error);}});api.state().then(s=>{state=s;render();}).catch(bootFailure);
 if(sidebar){document.addEventListener('mouseenter',()=>{clearTimeout(hoverTimer);hoverTimer=setTimeout(()=>send('hover',true),150);});document.addEventListener('mouseleave',()=>{clearTimeout(hoverTimer);hoverTimer=setTimeout(()=>send('hover',false),180);});}
 document.addEventListener('keydown',e=>{if(e.ctrlKey&&e.code==='Space'){e.preventDefault();send('panel','spotlight');}if(e.ctrlKey&&e.shiftKey&&e.key.toLowerCase()==='t'){e.preventDefault();send('reopen');}if(e.ctrlKey&&e.key.toLowerCase()==='t'){e.preventDefault();send('new');}if(e.ctrlKey&&e.key.toLowerCase()==='l'){e.preventDefault();document.querySelector('.address input')?.focus();}});
 
