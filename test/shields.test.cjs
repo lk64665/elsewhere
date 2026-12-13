@@ -15,6 +15,6 @@ test('VPN profile names cannot issue additional command switch or shell expressi
 test('Ghostery engine integrates with network requests when dependency is installed',async(t)=>{
  try{await import('@ghostery/adblocker');}catch(error){if(process.env.CI)throw error;t.skip('dependency not installed in local restricted environment');return;}
  const shield=s.createShields();await shield.load(require('node:path').join(__dirname,'../assets/filters'));
- assert.notMatch(shield.status,/unavailable/);
+ assert.doesNotMatch(shield.status,/unavailable/);
  assert.equal(shield.shouldBlock({shields:true},'https://example.com/',{resourceType:'script',url:'https://ads.elsewhere-test.invalid/script.js'}),true);
 });
