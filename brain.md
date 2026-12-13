@@ -1,5 +1,5 @@
 # Elsewhere — project brain / handoff
-**Owner:** Lakshay Bansal (lk64665) • **Initiated:** 2026-12-13 (IST) • **Version:** 0.1.1 startup-fix prototype
+**Owner:** Lakshay Bansal (lk64665) • **Initiated:** 2026-12-13 (IST) • **Version:** 0.1.2 compact-sidebar prototype
 
 Read this file before development. Update it in the same commit as every meaningful change. Never mark a feature shipped until its acceptance tests pass on its intended OS. This file is the living source of truth, not a claim that future functionality already exists.
 
@@ -63,3 +63,5 @@ Private GitHub: https://github.com/lk64665/elsewhere — created 2026-12-13. No 
 - 2026-12-13 IST: User reported blank desktop + white sidebar in build #1. Reproduced Window.top conflict in V8 restricted global context. Renamed toolbar function and enclosed renderer in IIFE, added visible startup fallback, diagnostics, model regression tests and packaged Windows smoke test checking toolbar, new-tab page, sidebar and live tab/expand actions before uploading. Eight local tests and syntax checks passed; Windows runtime verification still pending.
 
 - 2026-12-13 IST: v0.1.1 build #2 dispatched: https://github.com/lk64665/elsewhere/actions/runs/49099568951. Node 24 native action setup passed; packaging and new runtime gate pending. Do not distribute v0.1.0, which exhibited blank startup.
+
+- 2026-12-13 IST: Build #2 (v0.1.1) succeeded including packaged Windows launch smoke test. User confirmed browser renders, requested website logos and fewer visible sidebar items. v0.1.2 adds same-origin, bounded raster favicon loading from the site's own session (no third-party favicon service; letter fallback for missing/non-raster/cross-origin icons), compact workspace and tab menus, Library dropdown, and nested Browser tools groups (Workspace & memory, Collaboration, Performance & privacy, Appearance, Shopping & automation). The active workspace and tab favicons stay accessible, tools default collapsed. All eleven features retained. Ten local tests passed; Windows runtime smoke test expanded to verify menu categories and a real same-origin favicon. New build pending.

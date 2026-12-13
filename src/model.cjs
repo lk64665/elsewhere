@@ -25,10 +25,34 @@ function normalizeURL(value) {
   } catch{return null;}
 }
 function isWebURL(value){try{const u=new URL(value);return ['http:','https:'].includes(u.protocol)&&!u.username&&!u.password;}catch{return false;}}
+const MAX_FAVICON_BYTES=96*1024;
+const FEATURE_GROUPS=[
+ ['workspace','Workspace & memory',['universe','timeline','memory','floating']],
+ ['collaboration','Collaboration',['rooms']],
+ ['privacy','Performance & privacy',['performance','privacy','network']],
+ ['appearance','Appearance',['theme']],
+ ['shopping','Shopping & automation',['shopping','automation']]
+];
+function faviconData(bytes){
+ if(!Buffer.isBuffer(bytes)||bytes.length<8||bytes.length>MAX_FAVICON_BYTES)return null;
+ let mime=null;
+ if(bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])))mime='image/png';
+ else if(bytes[0]===0&&bytes[1]===0&&bytes[2]===1&&bytes[3]===0)mime='image/x-icon';
+ else if(bytes[0]===255&&bytes[1]===216&&bytes[2]===255)mime='image/jpeg';
+ else if(['GIF87a','GIF89a'].includes(bytes.subarray(0,6).toString()))mime='image/gif';
+ else if(bytes.subarray(0,4).toString()==='RIFF'&&bytes.subarray(8,12).toString()==='WEBP')mime='image/webp';
+ return mime?'data:'+mime+';base64,'+bytes.toString('base64'):null;
+}
+function safeStoredFavicon(value){
+ if(typeof value!=='string'||value.length>MAX_FAVICON_BYTES*1.4+100)return null;
+ const match=/^data:image\/(?:png|x-icon|vnd\.microsoft\.icon|jpeg|gif|webp);base64,([A-Za-z0-9+/=]+)$/i.exec(value);
+ return match?faviconData(Buffer.from(match[1],'base64')):null;
+}
+function sameOriginIcon(page,icon){try{return isWebURL(page)&&isWebURL(icon)&&new URL(page).origin===new URL(icon).origin;}catch{return false;}}
 function defaults(){return {theme:'Matcha',workspace:'Personal',workspaces:['Personal','Development','College'],tabs:[],history:[],bookmarks:[],snapshots:[],nodes:{},watchlist:[],automations:[],settings:{startup:true,sound:true,performance:'Normal',pinned:false},active:null};}
 function newTab(url=null,workspace='Personal',privateMode=false){return {id:randomUUID(),url,title:url||'New tab',workspace,privateMode,favicon:null};}
 function recordVisit(state,tab,now=Date.now()){if(tab.privateMode||!isWebURL(tab.url))return;let old=state.history.find(x=>x.url===tab.url);if(old){old.title=tab.title;old.time=now;old.visits=(old.visits||1)+1;}else state.history.unshift({url:tab.url,title:tab.title,time:now,visits:1});state.history.sort((a,b)=>b.time-a.time);state.history=state.history.slice(0,1500);}
 function searchMemory(state,query){const terms=String(query).toLowerCase().trim().split(/\s+/).filter(Boolean);return state.history.filter(x=>terms.every(t=>(x.title+' '+x.url).toLowerCase().includes(t))).slice(0,100);}
 function snapshot(state,label){return {id:randomUUID(),label:String(label||'Workspace snapshot').slice(0,100),time:Date.now(),workspace:state.workspace,tabs:state.tabs.filter(t=>!t.privateMode&&t.workspace===state.workspace).map(t=>({url:t.url,title:t.title}))};}
 function persistentState(state){return {...state,tabs:state.tabs.filter(t=>!t.privateMode),active:state.tabs.some(t=>t.id===state.active&&!t.privateMode)?state.active:null};}
-module.exports={THEMES,FEATURES,normalizeURL,isWebURL,defaults,newTab,recordVisit,searchMemory,snapshot,persistentState};
+module.exports={THEMES,FEATURES,FEATURE_GROUPS,MAX_FAVICON_BYTES,faviconData,safeStoredFavicon,sameOriginIcon,normalizeURL,isWebURL,defaults,newTab,recordVisit,searchMemory,snapshot,persistentState};
