@@ -10,14 +10,14 @@
   ![Platforms](https://img.shields.io/badge/platforms-Windows%20x64%20%7C%20Android-427eaa)
   ![Status](https://img.shields.io/badge/status-experimental%20preview-e9a76c)
 
-  [v0.6.0 test build](https://github.com/lk64665/elsewhere/actions/runs/49120447346) · [v0.5.3 prerelease](https://github.com/lk64665/elsewhere/releases/tag/v0.5.3) · [Development notes](./brain.md)
+  [Download Windows x64](https://github.com/lk64665/elsewhere/actions/runs/49120447346/artifacts/16679255820) · [Download Android APK](https://github.com/lk64665/elsewhere/actions/runs/49120447346/artifacts/16679265230) · [v0.5.3 prerelease](https://github.com/lk64665/elsewhere/releases/tag/v0.5.3) · [Development notes](./brain.md)
 </div>
 
 ## Download
 
 | Version | Where to get it | What's included |
 | --- | --- | --- |
-| **v0.6.0 · latest verified build** | [GitHub Actions build #17](https://github.com/lk64665/elsewhere/actions/runs/49120447346#artifacts) | Open **Artifacts** and choose `elsewhere-windows-unsigned` or `elsewhere-android-debug`. Extract the downloaded ZIP. Artifacts require GitHub sign-in and expire after seven days. |
+| **v0.6.0 · latest verified build** | [Windows x64 ZIP](https://github.com/lk64665/elsewhere/actions/runs/49120447346/artifacts/16679255820) · [Android APK ZIP](https://github.com/lk64665/elsewhere/actions/runs/49120447346/artifacts/16679265230) | Windows ZIP contains the installer and portable executable; Android ZIP contains the debug APK. Sign in to GitHub and extract the ZIP before installing. These [build #17](https://github.com/lk64665/elsewhere/actions/runs/49120447346) downloads expire December 20, 2026. |
 | **v0.5.3 · latest published prerelease** | [GitHub Releases](https://github.com/lk64665/elsewhere/releases/tag/v0.5.3) | Windows installer, Windows portable executable, Android debug APK and SHA-256 checksums. These are release assets, not temporary CI downloads. |
 
 Windows builds are unsigned, and Android builds use a debug signing key. If Android rejects an in-place update because the key changed, export your tabs and bookmarks with **Handoff** before uninstalling. Uninstalling removes local app data. iOS is not supported.
