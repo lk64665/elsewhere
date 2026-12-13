@@ -7,12 +7,12 @@
 
   An original, colourful, local-first browsing workspace built for Windows and planned for Android.
 
-  ![Version](https://img.shields.io/badge/version-0.1.3-8d80bd)
+  ![Version](https://img.shields.io/badge/version-0.1.4-8d80bd)
   ![Platform](https://img.shields.io/badge/platform-Windows%20x64-427eaa)
   ![Engine](https://img.shields.io/badge/engine-Chromium%20%2B%20Electron-5b9c91)
   ![Status](https://img.shields.io/badge/status-private%20prototype-e9a76c)
 
-  [Download Windows prototype](https://github.com/lk64665/elsewhere/actions/runs/49104645562/artifacts/16672207963) · [Build results](https://github.com/lk64665/elsewhere/actions/runs/49104645562) · [Development roadmap](./brain.md)
+  [Download Windows prototype](https://github.com/lk64665/elsewhere/actions/runs/49107463855/artifacts/16672769830) · [Build results](https://github.com/lk64665/elsewhere/actions/runs/49104645562) · [Development roadmap](./brain.md)
 </div>
 
 ## About Elsewhere
@@ -21,11 +21,11 @@ Elsewhere is an independently developed browser for exploring, organizing and co
 
 The project is designed for a small, private group of up to 10 invited users and 20 approved devices. Development targets zero recurring infrastructure cost where practical. Windows is the first supported prototype platform; Android, cross-device sync and collaboration are planned, and iOS is deferred.
 
-> **Development status:** v0.1.3 is an experimental private prototype, not a security-audited production browser. The Windows build and automated launch checks have passed; some features are early prototypes or planned. Do not use it for sensitive browsing until further security and compatibility review.
+> **Development status:** v0.1.4 is an experimental private prototype, not a security-audited production browser. The Windows build and automated launch checks have passed; some features are early prototypes or planned. Do not use it for sensitive browsing until further security and compatibility review.
 
 ## Download
 
-[**Elsewhere Windows x64 (v0.1.3)**](https://github.com/lk64665/elsewhere/actions/runs/49104645562/artifacts/16672207963)
+[**Elsewhere Windows x64 (v0.1.4)**](https://github.com/lk64665/elsewhere/actions/runs/49104645562/artifacts/16672207963)
 
 The private GitHub Actions artifact includes an unsigned Windows installer and portable executable. GitHub sign-in and repository access are required. The artifact has a retention period; use the latest successful build in [Actions](https://github.com/lk64665/elsewhere/actions) if it expires. Windows may warn about unsigned software; do not bypass security warnings blindly.
 
@@ -57,7 +57,7 @@ Elsewhere's Theme Studio currently supports these palettes. Future appearance im
 | **Tab Universe** | Prototype | Spatial canvas with draggable, locally saved tab positions. Planned: pan/zoom, connections between tabs and project clusters. |
 | **Time Machine** | Prototype | Manually save and restore workspace snapshots as tabs. Planned: automatic timeline, preview and crash recovery. |
 | **Browser Memory** | Prototype | Search locally stored visited page titles and URLs. Planned: consent-based page-text indexing and optional local semantic AI search. |
-| **Multiplayer Browsing** | v0.1.4 prototype (Windows build pending verification) | Direct two-person WebRTC rooms with manual invitation/reply codes, explicitly shared links and notes. Presence, synchronized scrolling, compatible-page cursors, voice, group rooms and host permissions remain planned. |
+| **Multiplayer Browsing** | v0.1.4 prototype (Windows loopback verified) | Direct two-person WebRTC rooms with manual invitation/reply codes, explicitly shared links and notes. Presence, synchronized scrolling, compatible-page cursors, voice, group rooms and host permissions remain planned. |
 | **Performance Modes** | Prototype | Process metrics, mode selection and explicitly confirmed background-tab release. Normal, Gaming, Study, Battery Saver and Maximum Performance are listed; distinct resource policies and benchmarking are pending. |
 | **Living Interface** | Prototype | Twelve colour palettes and Theme Studio. Planned: smooth adaptive website colors, custom themes and per-workspace appearances. |
 | **Smart Shopping** | Prototype | Local INR product watchlist and manual price records. Planned: supported-site price extraction, comparison and tracking. |
@@ -183,4 +183,4 @@ Both friends need the same new build. Open **Browser tools → Collaboration →
 3. The host pastes the reply and clicks **Connect**. Keep both browsers running.
 4. Once connected, use **Share current tab** or **Send note**. Shared links are opened only by an explicit click. Disconnect to end the session.
 
-Codes are not short passwords: they contain WebRTC network information and should only be sent to the intended friend using a trusted channel. The data channel is encrypted by WebRTC, but peer identity is not independently authenticated. Google public STUN is used to discover candidates; no TURN relay, backend, subscription or VPN is included. Restrictive NAT/firewalls may prevent connections across cities. Never send a link containing sensitive tokens, or sensitive notes. Private tabs cannot be shared. Room contents are ephemeral; opening a received link is normal browsing and may be recorded in local history. Windows packaged runtime and cross-city compatibility must be verified.
+Codes are not short passwords: they contain WebRTC network information and should only be sent to the intended friend using a trusted channel. The data channel is encrypted by WebRTC, but peer identity is not independently authenticated. Google public STUN is used to discover candidates; no TURN relay, backend, subscription or VPN is included. Restrictive NAT/firewalls may prevent connections across cities. Never send a link containing sensitive tokens, or sensitive notes. Private tabs cannot be shared. Room contents are ephemeral; opening a received link is normal browsing and may be recorded in local history. Windows packaged runtime passed the two-peer loopback exchange test; cross-city compatibility remains unverified.
