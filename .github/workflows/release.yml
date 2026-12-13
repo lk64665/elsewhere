@@ -1,0 +1,109 @@
+name: Promote verified builds to GitHub Release
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version without v prefix
+        required: true
+        default: '0.5.0'
+      windows_run:
+        description: Run ID with successful Windows build
+        required: true
+        default: '49111027208'
+      android_run:
+        description: Run ID with successful Android build
+        required: true
+        default: '49111280256'
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: elsewhere-release
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERSION: ${{ inputs.version }}
+      WINDOWS_RUN: ${{ inputs.windows_run }}
+      ANDROID_RUN: ${{ inputs.android_run }}
+    steps:
+      - name: Verify successful platform jobs and source versions
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$WINDOWS_RUN" =~ ^[0-9]+$ && "$ANDROID_RUN" =~ ^[0-9]+$ ]]
+          TAG="v$VERSION"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite it."
+            exit 1
+          fi
+          for item in "$WINDOWS_RUN:windows" "$ANDROID_RUN:android"; do
+            run=${item%:*}
+            platform=${item#*:}
+            gh api "repos/$GH_REPO/actions/runs/$run" | jq -e '.path == ".github/workflows/build.yml" and .head_branch == "main" and .status == "completed"' >/dev/null
+            gh api "repos/$GH_REPO/actions/runs/$run/jobs" | jq -e --arg platform "$platform" '.jobs | any(.name == $platform and .conclusion == "success")' >/dev/null
+          done
+          WINDOWS_SHA=$(gh api "repos/$GH_REPO/actions/runs/$WINDOWS_RUN" --jq .head_sha)
+          ANDROID_SHA=$(gh api "repos/$GH_REPO/actions/runs/$ANDROID_RUN" --jq .head_sha)
+          # Independent platform retries may differ only in Android build files or workflow/docs.
+          if [[ "$WINDOWS_SHA" != "$ANDROID_SHA" ]]; then
+            gh api "repos/$GH_REPO/compare/$WINDOWS_SHA...$ANDROID_SHA" | jq -e '(.status == "ahead") and (.files | length < 300) and (.files | all(.filename | test("^(android/|\\.github/workflows/|README\\.md$|brain\\.md$)")))' >/dev/null
+          fi
+          gh api "repos/$GH_REPO/contents/package.json?ref=$WINDOWS_SHA" --jq .content | base64 -d | jq -e --arg version "$VERSION" '.version == $version' >/dev/null
+          gh api "repos/$GH_REPO/contents/android/AndroidManifest.xml?ref=$ANDROID_SHA" --jq .content | base64 -d | grep -Fq "android:versionName=\"$VERSION\""
+          echo "TARGET=$ANDROID_SHA" >> "$GITHUB_ENV"
+          echo "WINDOWS_SHA=$WINDOWS_SHA" >> "$GITHUB_ENV"
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+      - name: Download existing verified artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p incoming/windows incoming/android release
+          gh run download "$WINDOWS_RUN" --name elsewhere-windows-unsigned --dir incoming/windows
+          gh run download "$ANDROID_RUN" --name elsewhere-android-debug --dir incoming/android
+          mapfile -d '' windows < <(find incoming/windows -type f -name '*.exe' -print0)
+          mapfile -d '' android < <(find incoming/android -type f -name '*.apk' -print0)
+          [[ ${#windows[@]} == 2 && ${#android[@]} == 1 ]]
+          for file in "${windows[@]}"; do
+            [[ "$file" == *"$VERSION"* ]]
+            if [[ "${file,,}" == *setup* ]]; then
+              cp "$file" "release/Elsewhere-$VERSION-Windows-Setup.exe"
+            else
+              cp "$file" "release/Elsewhere-$VERSION-Windows-Portable.exe"
+            fi
+          done
+          [[ "${android[0]}" == *"$VERSION"* ]]
+          cp "${android[0]}" "release/Elsewhere-$VERSION-Android-debug.apk"
+          test -s "release/Elsewhere-$VERSION-Windows-Setup.exe"
+          test -s "release/Elsewhere-$VERSION-Windows-Portable.exe"
+          test -s "release/Elsewhere-$VERSION-Android-debug.apk"
+          (cd release && sha256sum *.exe *.apk > SHA256SUMS.txt)
+          ls -lh release
+      - name: Publish private repository prerelease
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > release-notes.md <<NOTES
+          ## Elsewhere $VERSION — private testing preview
+
+          - Windows x64 installer and portable executable.
+          - Android debug APK for Android 8.0 and above (native WebView prototype).
+          - SHA-256 checksums for all three downloads.
+          - Original Windows build: https://github.com/$GH_REPO/actions/runs/$WINDOWS_RUN
+          - Original Android build: https://github.com/$GH_REPO/actions/runs/$ANDROID_RUN
+          - Windows source commit: $WINDOWS_SHA
+          - Android source / release tag commit: $TARGET
+
+          Windows binaries are unsigned. Android is debug-signed with a temporary key; future updates may require reinstalling after exporting your local data. Android device testing and full feature parity remain pending. Cloud sync, account authentication, complete extension compatibility, signed automatic updates and production security review are not yet complete.
+
+          Access requires permission to this private repository. Release assets are separate from temporary Actions artifacts.
+          NOTES
+          gh release create "$TAG" --target "$TARGET" --title "Elsewhere $VERSION" --notes-file release-notes.md --prerelease --draft release/*
+          gh release view "$TAG" --json assets | jq -e '.assets | length == 4 and all(.size > 0)' >/dev/null
+          gh release edit "$TAG" --draft=false
+          gh release view "$TAG" --json url,isDraft,isPrerelease,assets
