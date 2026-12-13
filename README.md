@@ -7,12 +7,12 @@
 
   An original, colourful, local-first browsing workspace built for Windows and planned for Android.
 
-  ![Version](https://img.shields.io/badge/version-0.5.1-8d80bd)
+  ![Version](https://img.shields.io/badge/version-0.5.2-8d80bd)
   ![Platform](https://img.shields.io/badge/platform-Windows%20x64-427eaa)
   ![Engine](https://img.shields.io/badge/engine-Chromium%20%2B%20Electron-5b9c91)
   ![Status](https://img.shields.io/badge/status-private%20prototype-e9a76c)
 
-  [Download Elsewhere v0.5.1](https://github.com/lk64665/elsewhere/releases/tag/v0.5.1) · [Build results](https://github.com/lk64665/elsewhere/actions/runs/49111027208) · [Development roadmap](./brain.md)
+  [Download Elsewhere v0.5.2](https://github.com/lk64665/elsewhere/releases/tag/v0.5.2) · [Windows build](https://github.com/lk64665/elsewhere/actions/runs/49117180353) · [Android build](https://github.com/lk64665/elsewhere/actions/runs/49117319118) · [Development roadmap](./brain.md)
 </div>
 
 ## About Elsewhere
@@ -21,17 +21,17 @@ Elsewhere is an independently developed browser for exploring, organizing and co
 
 The project is designed for a small, private group of up to 10 invited users and 20 approved devices. Development targets zero recurring infrastructure cost where practical. Windows is the first supported prototype platform; Android, cross-device sync and collaboration are planned, and iOS is deferred.
 
-> **Development status:** v0.5.1 is an experimental private prototype, not a security-audited production browser. The Windows build and automated launch checks have passed; some features are early prototypes or planned. Do not use it for sensitive browsing until further security and compatibility review.
+> **Development status:** v0.5.2 is an experimental private prototype, not a security-audited production browser. The Windows build and automated launch checks have passed; some features are early prototypes or planned. Do not use it for sensitive browsing until further security and compatibility review.
 
 ## Download
 
-The most recent release is v0.5.1 (verified build #13): 27 CI tests, actual Electron relay room creation and join, and Android APK compile/signature checks passed. Android real-device UI testing, cross-city user trials and production security review remain pending. Release assets have no Actions-artifact expiry.
+The most recent release is v0.5.2: Windows build #14 and Android build #15 passed their platform jobs. The deployed relay passed mutual opt-in, two-way handoff, text and live snapshot protocol tests. Packaged Windows launch and Android compile/signature checks passed. Physical Android/Windows UI pairing trials and production security review remain pending. Release assets have no Actions-artifact expiry.
 
-[**Elsewhere Windows x64 (v0.5.1)**](https://github.com/lk64665/elsewhere/releases/tag/v0.5.1)
+[**Elsewhere Windows x64 (v0.5.2)**](https://github.com/lk64665/elsewhere/releases/tag/v0.5.2)
 
 The private GitHub Release includes an unsigned Windows installer, portable executable, Android debug APK and SHA-256 checksums. GitHub sign-in and repository access are required. Release assets are separate from temporary GitHub Actions artifacts and remain available until removed. Windows may warn about unsigned software; do not bypass security warnings blindly.
 
-[**Elsewhere Android (v0.5.1 debug APK)**](https://github.com/lk64665/elsewhere/releases/tag/v0.5.1)
+[**Elsewhere Android (v0.5.2 debug APK)**](https://github.com/lk64665/elsewhere/releases/tag/v0.5.2)
 
 All published release assets are private and have no seven-day artifact retention expiry. Android package requires Android 8.0+; it is a debug prototype, not Play Store distribution. Export data before uninstalling it for a future version with a different debug key.
 
@@ -264,5 +264,5 @@ Device Link is separate from Multiplayer Browsing. On Windows, select the ↔ to
 - **Instant handoff:** explicitly send your current page or typed/pasted text; it arrives in an inbox, never automatically navigates or overwrites the clipboard.
 - **Private by design:** random invitations and AES-GCM encrypted messages reuse the existing relay. Keep the invitation private; do not share URLs containing authentication tokens. Private desktop tabs, cookies, passwords, history, and browsing page contents are not included.
 - **Android multiplayer:** create/join encrypted EWR2 friend rooms with Windows, share HTTPS pages and text, and view received links. Legacy EW1 direct mode is desktop-only.
-- Pairing is session-based: one peer per device link, both apps must stay open, no cloud archive, account, automatic background reconnect, or offline sync. Only bounded snapshots (up to 30 tabs and 100 bookmarks, with byte limits) are exchanged; oversized URLs or entries may be omitted. Existing encrypted file handoff remains available.
-- Release status: source implementation; platform build and live-relay checks are required before publishing a release. Real Android/Windows hardware interaction must still be verified.
+- Pairing is session-based: one peer per device link, both apps must stay open, relay sessions expire after two hours, no cloud archive, account, automatic background reconnect, or offline sync. Only bounded snapshots (up to 30 tabs and 100 bookmarks, with byte limits) are exchanged; oversized URLs or entries may be omitted. Existing encrypted file handoff remains available.
+- Release status: Windows #14 and Android #15 platform jobs passed. Download the permanent v0.5.2 prerelease from GitHub Releases. Real Android/Windows hardware interaction must still be verified.

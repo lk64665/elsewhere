@@ -106,3 +106,7 @@ Private GitHub: https://github.com/lk64665/elsewhere — created 2026-12-13. No 
 - Android isolated bundled local WebView runs only trusted bridge scripts; ordinary browsing WebView has no native bridge. CSP only allows relay connection; no external navigation or file/content access.
 - Session-based online two-device link; no persistent account, background service, offline sync, or iOS. Users must pair again after closing. Existing manual encrypted handoff preserved.
 - Local Node tests and syntax checks passed (29 tests, one optional dependency test skipped locally); CI includes live two-peer device protocol and Windows/Android build. No claim of physical-device E2E testing until performed.
+
+- CI: Windows #14 (49117180353) passed all installed-dependency tests, deployed room and ecosystem tests, packaging, packaged launch smoke. Android #14 failed Java illegal forward reference; fixed field initialization order in 95a1e9b and Android #15 (49117319118) passed compile, crypto compatibility and APK signature checks. Windows and Android share identical JS protocol source; APK bundled scripts matched the repository. Existing relay rooms expire at two hours.
+
+- Release: v0.5.2 published privately at https://github.com/lk64665/elsewhere/releases/tag/v0.5.2 with Windows setup, portable, APK and SHA256SUMS.txt. Uploaded asset hashes match verified files.
