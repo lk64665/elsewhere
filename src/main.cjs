@@ -46,10 +46,11 @@ async function runSmoke(){
   console.log('SMOKE PASS: tab action, overlay sidebar expansion, categorized dropdowns and same-origin website favicon');
   if(!win.isMaximized())throw Error('window did not start maximized');
   const active=views.get(state.active);if(!active)throw Error('active page unavailable');
-  win.focus();active.webContents.focus();await active.webContents.executeJavaScript("document.getElementById('fullscreen-target').requestFullscreen()",true);
+  win.focus();active.webContents.focus();console.log('SMOKE: requesting HTML fullscreen in active tab');
+  await Promise.race([active.webContents.executeJavaScript("document.getElementById('fullscreen-target').requestFullscreen()",true),new Promise((_,reject)=>setTimeout(()=>reject(Error('HTML fullscreen request did not settle within 12s')),12000))]);
   for(let attempt=0;attempt<50&&(!htmlFullscreen||!win.isFullScreen());attempt++)await new Promise(r=>setTimeout(r,100));
   if(!htmlFullscreen||!win.isFullScreen()||sidebarMounted)throw Error('HTML fullscreen did not hide sidebar');
-  await active.webContents.executeJavaScript('document.exitFullscreen()',true);
+  await Promise.race([active.webContents.executeJavaScript('document.exitFullscreen()',true),new Promise((_,reject)=>setTimeout(()=>reject(Error('HTML fullscreen exit did not settle within 12s')),12000))]);
   for(let attempt=0;attempt<50&&(htmlFullscreen||win.isFullScreen());attempt++)await new Promise(r=>setTimeout(r,100));
   if(htmlFullscreen||win.isFullScreen()||!sidebarMounted)throw Error('HTML fullscreen did not restore chrome');
   console.log('SMOKE PASS: maximized startup and HTML fullscreen enter/exit');
@@ -70,7 +71,9 @@ function current(){return state.tabs.find(t=>t.id===state.active);}
 function secureSession(s){
  if(secured.has(s))return;secured.add(s);
  // Chromium's user-initiated HTML fullscreen stays available, automatic fullscreen remains denied.
- s.setPermissionCheckHandler(()=>false);s.setPermissionRequestHandler((_wc,_permission,cb)=>cb(false));
+ const isActiveWebTab=wc=>!!wc&&!wc.isDestroyed()&&!splash&&!activePanel&&views.get(state.active)?.webContents.id===wc.id;
+ s.setPermissionCheckHandler((wc,permission,requestingOrigin,details)=>m.allowsFullscreenPermission(permission,details?.requestingUrl||requestingOrigin,isActiveWebTab(wc)));
+ s.setPermissionRequestHandler((wc,permission,cb,details)=>cb(m.allowsFullscreenPermission(permission,details?.requestingUrl||(details?.isMainFrame!==false&&wc?.getURL()),isActiveWebTab(wc))));
  s.on('will-download',(e,item,wc)=>{if(!wc||wc.isDestroyed()){e.preventDefault();return;}item.setSaveDialogOptions({title:'Save download'});});
  s.webRequest.onBeforeRequest({urls:['http://*/*','https://*/*']},(details,cb)=>{
   let cancel=false;
@@ -114,7 +117,7 @@ async function updateFavicon(tab,s,icons=[]){
  }
 }
 function attachView(tab){if(views.has(tab.id))return views.get(tab.id);const s=session.fromPartition(tab.privateMode?'private-'+tab.id:'persist:elsewhere');secureSession(s);const view=new WebContentsView({webPreferences:{...safePreferences,session:s,disableHtmlFullscreenWindowResize:true}});views.set(tab.id,view);const wc=view.webContents;safeWebContents(wc,{onNew:url=>openTab(url,tab.privateMode)});
- wc.on('enter-html-full-screen',()=>{if(state.active!==tab.id||!win||activePanel)return;htmlFullscreen={id:tab.id,previousFullscreen:win.isFullScreen()};win.setFullScreen(true);layout();});
+ wc.on('enter-html-full-screen',()=>{if(state.active!==tab.id||!win||activePanel)return;htmlFullscreen={id:tab.id,previousFullscreen:win.isFullScreen()};setImmediate(()=>{if(htmlFullscreen?.id===tab.id&&win&&!win.isDestroyed()){win.setFullScreen(true);layout();}});});
  wc.on('leave-html-full-screen',()=>{if(htmlFullscreen?.id===tab.id)leaveHTMLFullscreen();});
  wc.on('before-input-event',(event,input)=>{if(input.type==='keyDown'&&input.key==='Escape'&&htmlFullscreen?.id===tab.id){wc.executeJavaScript('document.fullscreenElement && document.exitFullscreen()').catch(()=>leaveHTMLFullscreen());}});
 wc.on('did-start-navigation',(_e,url,_inPlace,isMain)=>{if(isMain&&m.isWebURL(url)){if(!m.sameOriginIcon(tab.url,url)){tab.favicon=null;}faviconJobs.delete(tab.id);tab.url=url;requests.delete(tab.id);publish();}});wc.on('did-navigate',(_e,url)=>{tab.url=url;m.recordVisit(state,tab);publish();});wc.on('did-navigate-in-page',(_e,url,isMain)=>{if(isMain){tab.url=url;m.recordVisit(state,tab);publish();}});wc.on('page-title-updated',(_e,title)=>{tab.title=title.slice(0,200);if(!tab.privateMode){let h=state.history.find(x=>x.url===tab.url);if(h)h.title=tab.title;}publish();});wc.on('page-favicon-updated',(_e,icons)=>{updateFavicon(tab,s,Array.isArray(icons)?icons:[]).catch(()=>{});});wc.on('did-fail-load',(_e,code,description,url,isMain)=>{if(isMain&&code!==-3){tab.error=description;publish();}});wc.on('did-finish-load',()=>{delete tab.error;publish();if(!tab.favicon&&!faviconJobs.has(tab.id))updateFavicon(tab,s).catch(()=>{});});if(tab.url)wc.loadURL(tab.url).catch(()=>{});return view;}
