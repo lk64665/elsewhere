@@ -1,0 +1,55 @@
+# Elsewhere — project brain / handoff
+**Owner:** Lakshay Bansal (lk64665) • **Initiated:** 2026-12-13 (IST) • **Version:** 0.1.0 prototype
+
+Read this file before development. Update it in the same commit as every meaningful change. Never mark a feature shipped until its acceptance tests pass on its intended OS. This file is the living source of truth, not a claim that future functionality already exists.
+
+## Agreed scope
+- Name: Elsewhere (wordmark `elsewhere.`). User selected the multicolour lowercase-e ribbon artwork; preserve it, the approved 4-second intro, and original stereo startup chime. Sound and animation separately optional (sound plays with animation in current prototype).
+- Original colourful, minimal liquid-glass interface; vertical 60px icon rail that hover-expands to ~258px over content, collapses on leave, pin option; Android left edge gesture. 12+ themes, custom Theme Studio and Living Interface.
+- Windows desktop (.exe installer & portable) first; Android (.apk) second. iOS explicitly deferred. Private repo; 5–10 invited users, max 10 accounts / 20 approved devices. Target no paid resources. Optional login, branded authentication, encrypted sync; no public sign-up.
+- One Chromium engine per desktop app, no engine mashup. Prior research considered Min (Apache-2.0), Zen/Floorp (Firefox), Velo (MIT), Lumen (GPL-3.0), and Brave. Study reusable ideas; respect licenses, trademarks and attributions. No copied upstream code in this initial prototype.
+- No VPN for Network Compass. Only trusted, actually available network adapters; no claim about unsupported geo regions. Never bypass TLS validation or join unknown networks automatically.
+
+## Current implementation (source-level, not runtime verified)
+- Separate trusted Electron chrome and sandboxed remote WebContentsView per tab; strict IPC sender IDs, HTTP(S)-only top-level navigation, permission denial by default. Local JSON store for MVP, private tabs excluded from history/snapshots/persistent tabs. Native-view sidebar overlays the webpage; current width changes instantly after hover delay (animation refinement pending).
+- Tabs/workspaces, navigation, search, new tab, private partitions, bookmarks, OS download dialog, history, local state restore, window controls.
+- 12 presets, startup toggle, sound toggle, exact approved logo, Windows ICO, intro MP4 and WAV assets.
+- Branding uses an original browser wordmark; no design copied from another proprietary interface.
+- Security: **not production ready**. Before daily use: audit IPC payloads/failure paths; validate subframe/navigation/download permissions; user-approved permission UX; add CSP/navigation/state tests, vulnerability scanning and upgrades; test safe external protocols, permission persistence, crash recovery, proxy/HTTP3/WebRTC behavior and certificate errors. No secrets in repository. Private tabs must not leak through telemetry or sync.
+- Electron 45.7.0 selected from official stable release listing at initiation; refresh to supported patched release before every distribution. Min clone and npm network requests blocked in current environment, so original Electron shell is a deliberate, temporary foundation choice, not a Min fork. Reassess upstream integration after fetching source.
+- Node built-in tests and syntax checks have passed. Electron dependencies and OS GUI are not available here; no Windows EXE or Android APK has been built/tested. Build workflow is manual to avoid unexpected usage of hosted runner minutes.
+
+## Signature features: 11/11 tracked (not all implemented)
+| Feature | State | Next acceptance milestone |
+|---|---|---|
+| Tab Universe | Prototype: draggable persistent tab positions | Canvas graph edges, pan/zoom, grouping, drag testing |
+| Time Machine | Prototype: manually save/restore snapshots | Automatic bounded snapshots, preview, crash recovery |
+| Browser Memory | Prototype: title + URL search | Consent-based on-device page text and semantic index, deletion tests |
+| Multiplayer Browsing | Planned | Authenticated room invitations, encrypted shared state, WebRTC signaling, no cookie/session sharing |
+| Performance Modes | Prototype: mode selector, process stats, manual background release | Implement and benchmark real per-mode policies; never discard active audio/form work without confirmation |
+| Living Interface | Prototype: 12 selectable palettes | Custom palette, blur, adaptive site colours, reduced motion |
+| Smart Shopping | Prototype: manual INR price entries | Supported-site adapters, robust price history, no purchase automation |
+| Floating Websites | Prototype: always-on-top sandboxed window | Windows lifecycle and media verification |
+| Privacy Lens | Prototype: observed request and cross-host counts | Real tracker classification/filter list and per-site permissions |
+| Browser Automations | Prototype: user-triggered URL sets | Visual typed workflow engine, permission prompts, no unsafe arbitrary scripts |
+| Network Compass | Prototype: interface inventory only | Windows native per-adapter DNS/TCP/TLS reachability and local routing, consent/data caps, failover test; no proxy/VPN service |
+
+## Cross-device and Android plan
+- Desktop local database migration to SQLite only when necessary. Use versioned portable record schema (see docs/architecture.md), then Android Kotlin + GeckoView or WebView after deciding compatibility. Test platform engine trade-offs; do not market as same engine on Android if WebView differs.
+- Auth: own branded invite-only login, Supabase Auth free tier as candidate, OAuth authorization-code/PKCE when needed. Explicit admin allowlist, transactional server-enforced cap (10/20), device revocation and per-user row-level isolation; no secrets in clients. Sync metadata/bookmarks/workspaces/themes only by explicit opt-in; never upload cookies, passwords, private browsing or raw logs. End-to-end encryption/key recovery design must be reviewed and tested before enabling sync. No backend provisioned yet.
+- Multiplayer: signaling and relay resource limits, invitations, no private data/password sharing, explicit action permissions. Local-first with free-tier limits visible.
+- iOS postponed.
+
+## Verification and next work in order
+1. Install pinned Electron dependencies / generate and commit npm lockfile on permitted internet; run actual Windows desktop smoke test. Fix runtime errors and security defaults; manually build installer.
+2. Test in Electron UI: navigation, new windows, private partition, sidebar overlay and 150ms hover, snapshots, local history, startup playback + skip, all twelve palettes, clean shutdown/restore.
+3. Improve tab Universe, memory, privacy, performance and custom themes; design migration and integration tests. Audit Min's license and source if reuse is viable.
+4. Implement Android MVP + device record schema. Configure private auth/sync only after capacity/security design.
+5. Build network module on actual two-interface Windows laptop; implement route checks and switching safely. Build rooms and validated workflow engine. Test all 11 across platforms.
+6. Publish unsigned private artifacts only after tests; explain Windows SmartScreen, free-tier limits, versioned upgrades and data deletion. Never purchase resources without owner approval.
+
+## Change log
+- 2026-12-13: Initial original Electron prototype, brand assets and all feature statuses. Created core model + 5 passing tests, isolated renderer bridge, browser shell, native tab architecture and feature panels. Actual runtime validation blocked by network/dependency availability.
+
+## Repository
+Private GitHub: https://github.com/lk64665/elsewhere — created 2026-12-13. No public access.
