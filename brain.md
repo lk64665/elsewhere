@@ -73,3 +73,5 @@ Private GitHub: https://github.com/lk64665/elsewhere — created 2026-12-13. No 
 - 2026-12-13 IST: v0.1.3 Windows build #4 dispatched: https://github.com/lk64665/elsewhere/actions/runs/49102987840. Verify dependency integration and packaged fullscreen entry/exit before distributing. VPN connection requires a real user-configured Windows profile and remains untested with an actual provider.
 
 - 2026-12-13 IST: Build #4 installed Ghostery successfully but halted in the new test due to invalid Node assert.notMatch method. Corrected to assert.doesNotMatch; no feature code removed. Replacement build #5: https://github.com/lk64665/elsewhere/actions/runs/49103159358. Runtime verification pending.
+
+- 2026-12-13 IST: Build #5 passed all 13 tests (Ghostery integration included) and syntax, then Node Undici crashed downloading community lists. Replaced fetch with HTTPS streaming, bounded timeout/size, same-host redirects and fallback. Build #6: https://github.com/lk64665/elsewhere/actions/runs/49103335596. Packaging and fullscreen smoke verification pending.
