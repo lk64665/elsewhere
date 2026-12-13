@@ -53,3 +53,7 @@ Read this file before development. Update it in the same commit as every meaning
 
 ## Repository
 Private GitHub: https://github.com/lk64665/elsewhere — created 2026-12-13. No public access.
+
+
+## Build milestone
+- 2026-12-13 IST: First private Windows Actions build manually dispatched after checking included allowance. Run #1: https://github.com/lk64665/elsewhere/actions/runs/49097945269 — compiling, not yet validated. The workflow has a 20-minute cap. No paid infrastructure was purchased.
