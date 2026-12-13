@@ -1,5 +1,5 @@
 # Elsewhere — project brain / handoff
-**Owner:** Lakshay Bansal (lk64665) • **Initiated:** 2026-12-13 (IST) • **Version:** 0.1.4 direct multiplayer prototype (build pending)
+**Owner:** Lakshay Bansal (lk64665) • **Initiated:** 2026-12-13 (IST) • **Version:** 0.1.4 direct multiplayer prototype (Windows loopback verified)
 
 Read this file before development. Update it in the same commit as every meaningful change. Never mark a feature shipped until its acceptance tests pass on its intended OS. This file is the living source of truth, not a claim that future functionality already exists.
 
@@ -81,3 +81,5 @@ Private GitHub: https://github.com/lk64665/elsewhere — created 2026-12-13. No 
 - 2026-12-13 IST: Build #7 succeeded on Windows, all 14 unit tests passed; EasyList and EasyPrivacy both downloaded. Packaged smoke confirmed toolbar/new-tab/sidebar, new tab, native sidebar expansion, category menus, same-origin favicon, maximized startup, HTML fullscreen enter/exit and packaged Shields engine. Artifact: https://github.com/lk64665/elsewhere/actions/runs/49104645562/artifacts/16672207963. Actual YouTube playback, real VPN provider and production security audit remain pending. Expanded root README with all eleven signature features, new privacy controls, browser and appearance capabilities, planned multiplayer (shared tabs, scroll follow, live cursors, voice, notes, host controls), Android/auth/sync roadmap, verification and download. No feature code changed in documentation update.
 
 - 2026-12-13 IST: v0.1.4 adds manual two-person WebRTC invite/reply pairing, public STUN, encrypted data channel, explicit link/note sharing with bounded validation, no private-tab sharing and in-memory rooms. No backend or paid service; restrictive NAT may require TURN. Peer identity, group rooms, sync, voice and follow mode remain planned. Added unit tests and real packaged loopback WebRTC smoke gate; cross-city trial remains pending.
+
+- 2026-12-13 IST: Windows build #8 succeeded (all 16 CI tests, syntax checks, packaged runtime including real two-peer WebRTC tab/note exchange, artifact upload). Download: https://github.com/lk64665/elsewhere/actions/runs/49107463855/artifacts/16672769830. Cross-city network/NAT compatibility still requires user trial; no TURN relay included.
