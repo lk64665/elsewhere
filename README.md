@@ -7,12 +7,12 @@
 
   An original, colourful, local-first browsing workspace built for Windows and planned for Android.
 
-  ![Version](https://img.shields.io/badge/version-0.1.4-8d80bd)
+  ![Version](https://img.shields.io/badge/version-0.1.5-8d80bd)
   ![Platform](https://img.shields.io/badge/platform-Windows%20x64-427eaa)
   ![Engine](https://img.shields.io/badge/engine-Chromium%20%2B%20Electron-5b9c91)
   ![Status](https://img.shields.io/badge/status-private%20prototype-e9a76c)
 
-  [Download Windows prototype](https://github.com/lk64665/elsewhere/actions/runs/49107463855/artifacts/16672769830) · [Build results](https://github.com/lk64665/elsewhere/actions/runs/49104645562) · [Development roadmap](./brain.md)
+  [Download Windows prototype](https://github.com/lk64665/elsewhere/actions/runs/49109229104/artifacts/16674640889) · [Build results](https://github.com/lk64665/elsewhere/actions/runs/49104645562) · [Development roadmap](./brain.md)
 </div>
 
 ## About Elsewhere
@@ -21,13 +21,13 @@ Elsewhere is an independently developed browser for exploring, organizing and co
 
 The project is designed for a small, private group of up to 10 invited users and 20 approved devices. Development targets zero recurring infrastructure cost where practical. Windows is the first supported prototype platform; Android, cross-device sync and collaboration are planned, and iOS is deferred.
 
-> **Development status:** v0.1.4 is an experimental private prototype, not a security-audited production browser. The Windows build and automated launch checks have passed; some features are early prototypes or planned. Do not use it for sensitive browsing until further security and compatibility review.
+> **Development status:** v0.1.5 is an experimental private prototype, not a security-audited production browser. The Windows build and automated launch checks have passed; some features are early prototypes or planned. Do not use it for sensitive browsing until further security and compatibility review.
 
 ## Download
 
-The most recent verified build is v0.1.4. The v0.1.5 workbench is in development and must pass packaged Windows validation before distribution.
+The most recent verified build is v0.1.5 (Windows build #9). All 20 CI tests and the packaged runtime smoke suite passed. Cross-device compatibility and production security review remain pending.
 
-[**Elsewhere Windows x64 (v0.1.4)**](https://github.com/lk64665/elsewhere/actions/runs/49104645562/artifacts/16672207963)
+[**Elsewhere Windows x64 (v0.1.5)**](https://github.com/lk64665/elsewhere/actions/runs/49104645562/artifacts/16672207963)
 
 The private GitHub Actions artifact includes an unsigned Windows installer and portable executable. GitHub sign-in and repository access are required. The artifact has a retention period; use the latest successful build in [Actions](https://github.com/lk64665/elsewhere/actions) if it expires. Windows may warn about unsigned software; do not bypass security warnings blindly.
 
