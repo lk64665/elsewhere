@@ -7,12 +7,12 @@
 
   An original, colourful, local-first browsing workspace built for Windows and planned for Android.
 
-  ![Version](https://img.shields.io/badge/version-0.5.0-8d80bd)
+  ![Version](https://img.shields.io/badge/version-0.5.1-8d80bd)
   ![Platform](https://img.shields.io/badge/platform-Windows%20x64-427eaa)
   ![Engine](https://img.shields.io/badge/engine-Chromium%20%2B%20Electron-5b9c91)
   ![Status](https://img.shields.io/badge/status-private%20prototype-e9a76c)
 
-  [Download Elsewhere v0.5.0](https://github.com/lk64665/elsewhere/releases/tag/v0.5.0) · [Build results](https://github.com/lk64665/elsewhere/actions/runs/49111027208) · [Development roadmap](./brain.md)
+  [Download Elsewhere v0.5.1](https://github.com/lk64665/elsewhere/releases/tag/v0.5.1) · [Build results](https://github.com/lk64665/elsewhere/actions/runs/49111027208) · [Development roadmap](./brain.md)
 </div>
 
 ## About Elsewhere
@@ -21,17 +21,17 @@ Elsewhere is an independently developed browser for exploring, organizing and co
 
 The project is designed for a small, private group of up to 10 invited users and 20 approved devices. Development targets zero recurring infrastructure cost where practical. Windows is the first supported prototype platform; Android, cross-device sync and collaboration are planned, and iOS is deferred.
 
-> **Development status:** v0.5.0 is an experimental private prototype, not a security-audited production browser. The Windows build and automated launch checks have passed; some features are early prototypes or planned. Do not use it for sensitive browsing until further security and compatibility review.
+> **Development status:** v0.5.1 is an experimental private prototype, not a security-audited production browser. The Windows build and automated launch checks have passed; some features are early prototypes or planned. Do not use it for sensitive browsing until further security and compatibility review.
 
 ## Download
 
-The most recent Windows build is v0.5.0 (Windows job #10): all 25 CI tests and packaged smoke checks passed. The Android APK compiled, signed and verified in build #12; Node/Java handoff crypto tests passed. Android real-device testing, cross-city room tests and production security review remain pending. Release assets have no Actions-artifact expiry.
+The most recent release is v0.5.1 (verified build #13): 27 CI tests, actual Electron relay room creation and join, and Android APK compile/signature checks passed. Android real-device UI testing, cross-city user trials and production security review remain pending. Release assets have no Actions-artifact expiry.
 
-[**Elsewhere Windows x64 (v0.5.0)**](https://github.com/lk64665/elsewhere/releases/tag/v0.5.0)
+[**Elsewhere Windows x64 (v0.5.1)**](https://github.com/lk64665/elsewhere/releases/tag/v0.5.1)
 
 The private GitHub Release includes an unsigned Windows installer, portable executable, Android debug APK and SHA-256 checksums. GitHub sign-in and repository access are required. Release assets are separate from temporary GitHub Actions artifacts and remain available until removed. Windows may warn about unsigned software; do not bypass security warnings blindly.
 
-[**Elsewhere Android (v0.5.0 debug APK)**](https://github.com/lk64665/elsewhere/releases/tag/v0.5.0)
+[**Elsewhere Android (v0.5.1 debug APK)**](https://github.com/lk64665/elsewhere/releases/tag/v0.5.1)
 
 All published release assets are private and have no seven-day artifact retention expiry. Android package requires Android 8.0+; it is a debug prototype, not Play Store distribution. Export data before uninstalling it for a future version with a different debug key.
 
@@ -247,7 +247,7 @@ To build Android locally on Linux, install JDK 17, Android SDK platform 35 and b
 
 ## v0.5.1 — room reliability and mobile redesign
 
-**Verified build #13 passed both platforms.** [Windows v0.5.1](https://github.com/lk64665/elsewhere/actions/runs/49114479841/artifacts/16676406865) · [Android v0.5.1](https://github.com/lk64665/elsewhere/actions/runs/49114479841/artifacts/16675869747). All 27 CI tests, live relay test, and packaged Electron relay room creation/join/message test passed. Android APK compiled and signature verified. Temporary artifacts expire 20 December 2026. Permanent promotion #2 failed with GitHub HTTP 403 (Resource not accessible by integration), including a retry; v0.5.0 remains the latest published release. No physical Android UI test was available.
+**Verified build #13 passed both platforms.** [Windows v0.5.1](https://github.com/lk64665/elsewhere/actions/runs/49114479841/artifacts/16676406865) · [Android v0.5.1](https://github.com/lk64665/elsewhere/actions/runs/49114479841/artifacts/16675869747). All 27 CI tests, live relay test, and packaged Electron relay room creation/join/message test passed. Android APK compiled and signature verified. Temporary artifacts expire 20 December 2026. Although automated promotion returned HTTP 403, the verified files were recovered, archive checksums validated, and the [v0.5.1 permanent release](https://github.com/lk64665/elsewhere/releases/tag/v0.5.1) was published manually with all three binaries and SHA-256 checksums. No physical Android UI test was available.
 
 - Default multiplayer transport is now the Elsewhere encrypted WebSocket relay (Cloudflare SQLite Durable Objects with WebSocket hibernation). Host creates one private EWR2 invitation; friend joins with the same invitation. No STUN discovery, reply code, VPN, or public IP exposure to the other peer is needed for relay mode. The service sees connection metadata and forwards AES-GCM encrypted payloads, not plaintext. The invitation contains the encryption key: share it privately. No history is stored by the relay. Two peers per room; application frame and message rate limits apply. Direct EW1 mode remains available as fallback; partial discovered candidates are retained at timeout. Requires both users to install v0.5.1. Live relay and packaged Electron smoke tests are configured.
 - Native Android UI reworked: rounded URL/search field, compact bottom controls (back/forward/home/tabs/three-dot menu), local home shortcuts, progress indicator, scrollable card-based tab chooser, 48dp+ controls, scalable text, Android status/navigation bar handling and keyboard resizing. Home pauses the hidden WebView; background tabs remain URL-only for memory efficiency. Layout uses dp and proportional widths rather than pixel sizes, portrait and landscape are supported by layout design. Physical-device and accessibility testing remain necessary. Android shared file handoff retained; multiplayer relay is Windows-only in this release.
