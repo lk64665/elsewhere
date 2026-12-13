@@ -1,16 +1,17 @@
 {
   "name": "elsewhere-browser",
   "productName": "Elsewhere",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "private": true,
   "description": "An original personal browser workspace",
   "main": "src/main.cjs",
   "scripts": {
     "start": "electron .",
     "test": "node --test test/*.test.cjs",
-    "check": "node --check src/main.cjs && node --check src/preload.cjs && node --check src/ui.js && node --check src/model.cjs",
+    "check": "node --check src/main.cjs && node --check src/preload.cjs && node --check src/ui.js && node --check src/model.cjs && node --check src/shields.cjs && node --check src/vpn.cjs",
     "dist:win": "electron-builder --win nsis portable --x64 --publish never",
-    "smoke:win": "node test/launch-smoke.cjs"
+    "smoke:win": "node test/launch-smoke.cjs",
+    "filters:fetch": "node scripts/fetch-filter-lists.cjs"
   },
   "devDependencies": {
     "electron": "45.7.0",
@@ -35,5 +36,8 @@
       "oneClick": false,
       "allowToChangeInstallationDirectory": true
     }
+  },
+  "dependencies": {
+    "@ghostery/adblocker": "2.20.3"
   }
 }

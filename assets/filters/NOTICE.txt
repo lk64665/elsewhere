@@ -1,0 +1,9 @@
+The EasyList authors (https://easylist.to/) — EasyList and EasyPrivacy.
+Lists are fetched unmodified at build time from:
+https://easylist.to/easylist/easylist.txt
+https://easylist.to/easylist/easyprivacy.txt
+Licenses: https://easylist.to/pages/licence.html
+The lists are separately distributed under CC BY-SA 3.0 Unported:
+https://creativecommons.org/licenses/by-sa/3.0/
+The Ghostery Adblocker engine is MPL-2.0, https://github.com/ghostery/adblocker.
+The baseline hostname rules are Elsewhere's own small fallback list.
