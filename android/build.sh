@@ -10,7 +10,7 @@ mkdir -p build/{classes,dex,res} res/drawable
 cp ../assets/logo.png res/drawable/elsewhere.png
 "$BT/aapt2" compile --dir res -o build/res.zip
 "$BT/aapt2" link -I "$PLATFORM" --manifest AndroidManifest.xml -o build/unsigned.apk build/res.zip
-javac -source 8 -target 8 -bootclasspath "$PLATFORM" -d build/classes $(find src -name '*.java')
+javac --release 8 -classpath "$PLATFORM" -d build/classes $(find src -name '*.java')
 "$BT/d8" --min-api 26 --lib "$PLATFORM" --output build/dex $(find build/classes -name '*.class')
 (cd build/dex && zip -q ../unsigned.apk classes.dex)
 "$BT/zipalign" -f 4 build/unsigned.apk build/aligned.apk
