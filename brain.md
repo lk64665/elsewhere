@@ -1,5 +1,5 @@
 # Elsewhere — project brain / handoff
-**Owner:** Lakshay Bansal (lk64665) • **Initiated:** 2026-12-13 (IST) • **Version:** 0.1.4 direct multiplayer prototype (Windows loopback verified)
+**Owner:** Lakshay Bansal (lk64665) • **Initiated:** 2026-12-13 (IST) • **Version:** 0.1.5 workbench prototype (Windows validation pending)
 
 Read this file before development. Update it in the same commit as every meaningful change. Never mark a feature shipped until its acceptance tests pass on its intended OS. This file is the living source of truth, not a claim that future functionality already exists.
 
@@ -83,3 +83,5 @@ Private GitHub: https://github.com/lk64665/elsewhere — created 2026-12-13. No 
 - 2026-12-13 IST: v0.1.4 adds manual two-person WebRTC invite/reply pairing, public STUN, encrypted data channel, explicit link/note sharing with bounded validation, no private-tab sharing and in-memory rooms. No backend or paid service; restrictive NAT may require TURN. Peer identity, group rooms, sync, voice and follow mode remain planned. Added unit tests and real packaged loopback WebRTC smoke gate; cross-city trial remains pending.
 
 - 2026-12-13 IST: Windows build #8 succeeded (all 16 CI tests, syntax checks, packaged runtime including real two-peer WebRTC tab/note exchange, artifact upload). Download: https://github.com/lk64665/elsewhere/actions/runs/49107463855/artifacts/16672769830. Cross-city network/NAT compatibility still requires user trial; no TURN relay included.
+
+- 2026-12-13 IST: Implemented next-level workbench feature batch: Spotlight, Ghost Tabs/pinning/reopen, auto pre-close snapshots, explicit offline text capture, local canvas and clipboard, native split view, download tracking/control, portable capsules, workspace cookie isolation, media mute, health diagnostics, tool visibility, manual page change monitoring, temporary preview, tab parent relationships, OS-encrypted notes and shortcut reference. Added all remaining research concepts to README and documented limitations. Cross-device features, full automated workflows, richer modes and production security review remain planned. Added workbench tests and packaged smoke gates; no new paid infrastructure.

@@ -1,4 +1,5 @@
 'use strict';
+const wb=require('./workbench.cjs');
 const { randomUUID } = require('node:crypto');
 const THEMES = ['Lavender','Ocean','Sakura','Matcha','Peach','Butter','Midnight','Cherry','Glacier','Lilac Blue','Rosewood','Graphite'];
 const FEATURES = [
@@ -26,13 +27,13 @@ function normalizeURL(value) {
 }
 function isWebURL(value){try{const u=new URL(value);return ['http:','https:'].includes(u.protocol)&&!u.username&&!u.password;}catch{return false;}}
 const MAX_FAVICON_BYTES=96*1024;
-const EXTRA_TOOLS=[['shields','Ad & tracker blocker','Network filter protection','prototype'],['vpn','VPN','Windows VPN profile controls','prototype']];
+const EXTRA_TOOLS=[['shields','Ad & tracker blocker','Network filter protection','prototype'],['vpn','VPN','Windows VPN profile controls','prototype'],...wb.TOOLS];
 const FEATURE_GROUPS=[
- ['workspace','Workspace & memory',['universe','timeline','memory','floating']],
+ ['workspace','Workspace & memory',['universe','timeline','memory','floating','spotlight','archive','canvas','reader','split','capsules','clipboard','profiles','dna','preview']],
  ['collaboration','Collaboration',['rooms']],
- ['privacy','Performance & privacy',['performance','privacy','network','shields','vpn']],
- ['appearance','Appearance',['theme']],
- ['shopping','Shopping & automation',['shopping','automation']]
+ ['privacy','Performance & privacy',['performance','privacy','network','shields','vpn','health','media','vault']],
+ ['appearance','Appearance',['theme','modules','shortcuts']],
+ ['shopping','Shopping & automation',['shopping','automation','downloads','radar']]
 ];
 function faviconData(bytes){
  if(!Buffer.isBuffer(bytes)||bytes.length<8||bytes.length>MAX_FAVICON_BYTES)return null;
@@ -51,10 +52,10 @@ function safeStoredFavicon(value){
 }
 function sameOriginIcon(page,icon){try{return isWebURL(page)&&isWebURL(icon)&&new URL(page).origin===new URL(icon).origin;}catch{return false;}}
 function allowsFullscreenPermission(permission,requestingUrl,isActiveView){return permission==='fullscreen'&&isActiveView===true&&isWebURL(requestingUrl);}
-function defaults(){return {theme:'Matcha',workspace:'Personal',workspaces:['Personal','Development','College'],tabs:[],history:[],bookmarks:[],snapshots:[],nodes:{},watchlist:[],automations:[],settings:{startup:true,sound:true,performance:'Normal',pinned:false,shields:true,shieldExceptions:[]},active:null};}
-function newTab(url=null,workspace='Personal',privateMode=false){return {id:randomUUID(),url,title:url||'New tab',workspace,privateMode,favicon:null};}
+function defaults(){return {theme:'Matcha',workspace:'Personal',workspaces:['Personal','Development','College'],tabs:[],history:[],bookmarks:[],snapshots:[],nodes:{},watchlist:[],automations:[],archived:[],closed:[],canvas:[],reading:[],clips:[],radar:[],vault:[],isolatedWorkspaces:[],settings:{startup:true,sound:true,performance:'Normal',pinned:false,shields:true,shieldExceptions:[],hiddenTools:[]},active:null};}
+function newTab(url=null,workspace='Personal',privateMode=false){return {id:randomUUID(),url,title:url||'New tab',workspace,privateMode,favicon:null,pinned:false};}
 function recordVisit(state,tab,now=Date.now()){if(tab.privateMode||!isWebURL(tab.url))return;let old=state.history.find(x=>x.url===tab.url);if(old){old.title=tab.title;old.time=now;old.visits=(old.visits||1)+1;}else state.history.unshift({url:tab.url,title:tab.title,time:now,visits:1});state.history.sort((a,b)=>b.time-a.time);state.history=state.history.slice(0,1500);}
 function searchMemory(state,query){const terms=String(query).toLowerCase().trim().split(/\s+/).filter(Boolean);return state.history.filter(x=>terms.every(t=>(x.title+' '+x.url).toLowerCase().includes(t))).slice(0,100);}
-function snapshot(state,label){return {id:randomUUID(),label:String(label||'Workspace snapshot').slice(0,100),time:Date.now(),workspace:state.workspace,tabs:state.tabs.filter(t=>!t.privateMode&&t.workspace===state.workspace).map(t=>({url:t.url,title:t.title}))};}
+function snapshot(state,label){return {id:randomUUID(),label:String(label||'Workspace snapshot').slice(0,100),time:Date.now(),workspace:state.workspace,tabs:state.tabs.filter(t=>!t.privateMode&&t.workspace===state.workspace).map(t=>({url:t.url,title:t.title,pinned:!!t.pinned}))};}
 function persistentState(state){return {...state,tabs:state.tabs.filter(t=>!t.privateMode),active:state.tabs.some(t=>t.id===state.active&&!t.privateMode)?state.active:null};}
 module.exports={allowsFullscreenPermission,THEMES,FEATURES,EXTRA_TOOLS,FEATURE_GROUPS,MAX_FAVICON_BYTES,faviconData,safeStoredFavicon,sameOriginIcon,normalizeURL,isWebURL,defaults,newTab,recordVisit,searchMemory,snapshot,persistentState};

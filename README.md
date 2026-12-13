@@ -25,6 +25,8 @@ The project is designed for a small, private group of up to 10 invited users and
 
 ## Download
 
+The most recent verified build is v0.1.4. The v0.1.5 workbench is in development and must pass packaged Windows validation before distribution.
+
 [**Elsewhere Windows x64 (v0.1.4)**](https://github.com/lk64665/elsewhere/actions/runs/49104645562/artifacts/16672207963)
 
 The private GitHub Actions artifact includes an unsigned Windows installer and portable executable. GitHub sign-in and repository access are required. The artifact has a retention period; use the latest successful build in [Actions](https://github.com/lk64665/elsewhere/actions) if it expires. Windows may warn about unsigned software; do not bypass security warnings blindly.
@@ -184,3 +186,40 @@ Both friends need the same new build. Open **Browser tools → Collaboration →
 4. Once connected, use **Share current tab** or **Send note**. Shared links are opened only by an explicit click. Disconnect to end the session.
 
 Codes are not short passwords: they contain WebRTC network information and should only be sent to the intended friend using a trusted channel. The data channel is encrypted by WebRTC, but peer identity is not independently authenticated. Google public STUN is used to discover candidates; no TURN relay, backend, subscription or VPN is included. Restrictive NAT/firewalls may prevent connections across cities. Never send a link containing sensitive tokens, or sensitive notes. Private tabs cannot be shared. Room contents are ephemeral; opening a received link is normal browsing and may be recorded in local history. Windows packaged runtime passed the two-peer loopback exchange test; cross-city compatibility remains unverified.
+
+## Next-level Elsewhere roadmap
+
+All ideas from the December browser-community research are tracked here, including incomplete features. The v0.1.5 workbench is a local-first prototype; functions marked partial are not the finished vision.
+
+| Feature | v0.1.5 implementation / remaining work |
+|---|---|
+| Spotlight | Local cross-tool search of tabs, history, bookmarks, saved text, notes, downloads, tools and commands; Ctrl+Space |
+| Intelligent Tab Universe | Host group and duplicate suggestions; manual archive and pin; automatic grouping, hibernation and topic classification later |
+| Time Machine 2.0 | Automatic pre-close workspace snapshot, restore URLs and pins; layout/scroll recovery later |
+| Infinite Memory | Explicitly capture bounded page text, search via Spotlight; semantic search and automatic opt-in indexing later |
+| Elsewhere Together | Existing encrypted two-peer link and note room; voice, scroll sync, watch parties, cursors and group rooms later |
+| Adaptive Split View | Native two-to-four website tiles in one window; saved layouts, sticky panes and drag resizing later |
+| Elsewhere Pulse | Live process metrics and manual background tab release; Maximum Performance toggles throttling of loaded tabs; automatic budgets and full personalities later |
+| Download Studio | Live download records, pause/resume if supported, cancel; crash recovery, speed scheduling and segmented downloads later |
+| Tab DNA | Parent relationship for new windows/tabs opened by a website; full branch visualization later |
+| Web Radar / Page Monitor | Manual baseline and comparison of current page visible text; scheduled checks and price extraction later |
+| Smart Clipboard | Explicit text capture, copy, delete; image clipboard and history opt-in later |
+| Web Canvas | Local link and note cards; draggable spatial layout, images and annotation later |
+| Link Preview | Separate temporary session window, explicit HTTP(S) address |
+| Digital Vault | Windows OS-encrypted local text notes; no master password or encrypted files, titles visible |
+| Ghost Tabs | Archive and restore non-private tabs; pin and recently closed recovery; visual previews later |
+| Session Capsules | Import/export bounded URL-only JSON with pin metadata; no cookies, passwords or private tabs |
+| Identity Spaces | Opt-in isolated cookie partition for new workspace tabs; existing tabs retain sessions |
+| Device Handoff | Planned: encrypted Android/desktop continuity after authenticated device pairing |
+| Universal Media Hub | Audible tabs and mute/unmute; universal playback controls later |
+| Web Shortcuts | Keyboard command reference and Spotlight/reopen shortcuts; customizable gestures later |
+| Offline Library / Reader Studio | Store explicitly captured text offline; read/copy/delete; formatting, PDF annotations, TTS later |
+| Network Doctor | Existing adapter list and page load error; per-interface probes and route selection later |
+| Quick Translate | Planned: opt-in selected text or page translation, with provider/privacy controls |
+| Elsewhere Drop | Planned: consent-based file transfer over authenticated encrypted room connections |
+| Browser Health | Live tab and browser process diagnostics; memory attribution/timeline later |
+| Smart Import | Capsule import only; standard bookmark HTML and browser migration wizard later |
+| Modular Browser | Hide optional tools; no claim that hiding disables services; per-module worker lifecycle later |
+| Browser personalities | Eight selectable performance modes; differentiated Gaming/Study/Developer/Minimal/Social/Eco policies planned |
+
+Also planned: Android companion, same-device and remote authenticated sync, extension compatibility, password-manager integration, permission prompts, Chromium security update strategy, streaming/DRM compatibility, robust download recovery, production security review and public-ready release. No paid infrastructure provisioned.

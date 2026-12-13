@@ -32,3 +32,5 @@
 .sidebar .divider{margin:5px 4px}
 
 .room-panel .room-code{display:block;width:100%;max-width:760px;min-height:90px;margin:12px 0;resize:vertical;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--surface);color:var(--ink);font:inherit;overflow-wrap:anywhere;box-sizing:border-box}.room-status{font-weight:700;margin:16px 0}.room-panel .item .main{min-width:0;overflow-wrap:anywhere}.room-panel button:disabled{opacity:.5;cursor:not-allowed}
+
+.workbench-cards{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin-top:16px}.saved-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;margin:10px 0;max-height:420px;overflow:auto}.saved-text.clamped{max-height:120px;overflow:hidden}.workbench-cards .notice button{margin:4px}.panel>button{margin:4px}.panel input:not(.address input){margin-bottom:8px}
