@@ -24,3 +24,12 @@ test('favicon data is bounded and raster-only, with no remote or executable URL'
  assert.equal(m.sameOriginIcon('https://youtube.com/watch?v=1','https://evil.example/favicon.ico'),false);
  assert.equal(m.sameOriginIcon('https://youtube.com/watch?v=1','file:///private/icon.png'),false);
 });
+
+
+test('only normal fullscreen permission for active HTTP(S) viewing context is granted',()=>{
+ assert.equal(m.allowsFullscreenPermission('fullscreen','https://www.youtube.com/watch?v=1',true),true);
+ assert.equal(m.allowsFullscreenPermission('automatic-fullscreen','https://www.youtube.com/',true),false);
+ assert.equal(m.allowsFullscreenPermission('fullscreen','https://www.youtube.com/',false),false);
+ assert.equal(m.allowsFullscreenPermission('fullscreen','file:///private',true),false);
+ for(const permission of ['media','geolocation','display-capture','notifications','openExternal'])assert.equal(m.allowsFullscreenPermission(permission,'https://example.com/',true),false);
+});
