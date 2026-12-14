@@ -31,3 +31,7 @@ Idempotency-Key: <installation-id>:youtube:2026-12-14
 Instagram uses `instagram` in both fields. Authenticate the bearer token, validate the platform against its configured destination, and atomically persist the run ID before any upload. A 2xx means accepted, not published; use worker logs for per-clip status. This contract works with an n8n production Webhook node configured for header authentication and a separate, idempotent publishing workflow. The existing Shorts Studio worker or site isn't automatically connected to this endpoint.
 
 Schedules are off by default and use local system time. A missed day is never backfilled. One dispatch per platform per day is attempted, including Run now. Elsewhere doesn't retry unknown outcomes, follow redirects, or send credentials to resolved private addresses. Only approve a worker you control and explicitly trust to upload its approved queue.
+
+## LeetCode Practice Queue
+
+Open **Browser Automations → LeetCode → Practice queue** (desktop). Save your own code, or import a solution file up to 32 KiB. The queue rejects identical entries for the same problem and language and stays on this computer. **Copy & open problem** puts the selected code on your clipboard and opens the ordinary practice page using your Elsewhere LeetCode session. Paste into LeetCode, choose the correct language, and submit yourself. Use **Mark submitted** to record your own result; it does not check LeetCode or create a submission. The queue excludes contest URLs and never sends code to a remote autosolver.

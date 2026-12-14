@@ -35,9 +35,10 @@ function createController({folder,safeStorage,openExternal,openService,notify,pu
   const rows=[{id,day,status,at:now().getTime()},...scheduled.rows.filter(r=>r.id!==id||r.day!==day)].slice(0,60);
   saveSchedule({...scheduled,rows});
  };
+ function serviceSession(id){return {separate:config.separate?.[id]===true,slot:accounts.accountSlot(config.preferred?.[id])};}
  function open(id) {
   if(!accounts.validService(id))throw Error('Unknown service.');
-  return openService(id,accounts.SERVICES[id].url,config.separate?.[id]===true,accounts.accountSlot(config.preferred?.[id]));
+  const session=serviceSession(id);return openService(id,accounts.SERVICES[id].url,session.separate,session.slot);
  }
  async function run(id,reminder=false){
   if(!available||!accounts.validService(id)||!isActive()||inFlight.has(id))return;
@@ -121,6 +122,6 @@ function createController({folder,safeStorage,openExternal,openService,notify,pu
    default: throw Error('Unknown account action.');
   }
  }
- return {view,handle,tick};
+ return {view,handle,tick,serviceSession};
 }
 module.exports={createController};

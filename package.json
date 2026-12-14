@@ -8,7 +8,7 @@
   "scripts": {
     "start": "electron .",
     "test": "node --test test/*.test.cjs",
-    "check": "node --check src/main.cjs && node --check src/browser-accounts.cjs && node --check src/account-controller.cjs && node --check src/service-automation.cjs && node --check src/security.cjs && node --check src/profile.cjs && node --check src/preload.cjs && node --check src/ui.js && node --check src/rooms.js && node --check src/relay-room.js && node --check src/home.cjs && node --check src/ecosystem.js && node --check android/device-bridge.js && node --check src/workbench.cjs && node --check src/milestone.cjs && node --check src/model.cjs && node --check src/shields.cjs && node --check src/vpn.cjs",
+    "check": "node --check src/main.cjs && node --check src/browser-accounts.cjs && node --check src/leetcode-queue.cjs && node --check src/account-controller.cjs && node --check src/service-automation.cjs && node --check src/security.cjs && node --check src/profile.cjs && node --check src/preload.cjs && node --check src/ui.js && node --check src/rooms.js && node --check src/relay-room.js && node --check src/home.cjs && node --check src/ecosystem.js && node --check android/device-bridge.js && node --check src/workbench.cjs && node --check src/milestone.cjs && node --check src/model.cjs && node --check src/shields.cjs && node --check src/vpn.cjs",
     "dist:win": "electron-builder --win nsis portable --x64 --publish never",
     "smoke:win": "node test/launch-smoke.cjs",
     "filters:fetch": "node scripts/fetch-filter-lists.cjs"

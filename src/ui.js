@@ -344,6 +344,36 @@ function renderAccounts(p){
   p.append(item(a.label,a.separate?'Separate cookies for this app. '+(a.email?'Choose '+a.email+' when the site asks.':'Sign in to the account you want here.'):'Uses the current workspace’s cookie session.',[row]));
  }
 }
+function renderPractice(p){
+ p.classList.add('leetcode-practice-panel');
+ heading(p,'LeetCode Practice Queue','Save your own solutions locally. Copy a draft and open its problem in the LeetCode session you chose.');
+ notice(p,'No password, scraping or autosolver. Paste, check the language, and press Submit yourself on LeetCode. Use only for regular practice, not live contests.');
+ const q=state.practiceQueue;if(!q)return;
+ if(q.issue)notice(p,q.issue);
+ const run=formMessage(p),top=el('div','row browser-service-controls'),url=namedInput('LeetCode problem URL or slug'),select=el('select'),code=el('textarea','practice-code'),upload=namedInput('Import your solution file','file');
+ select.setAttribute('aria-label','Solution language');
+ for(const [id,label] of Object.entries(q.languages)){const option=el('option','',label);option.value=id;select.append(option);}
+ code.setAttribute('aria-label','Your solution code');code.placeholder='Paste your own solution here';code.rows=10;code.maxLength=32768;
+ upload.accept='.cpp,.cc,.c,.py,.java,.js,.ts,.sql,.txt';
+ const uploadStatus=el('p','muted');upload.onchange=async()=>{
+  const f=upload.files?.[0];if(!f)return;
+  if(f.size>32768){uploadStatus.textContent='This file is bigger than 32 KiB.';upload.value='';return;}
+  try{code.value=await f.text();const language={cpp:'cpp',cc:'cpp',c:'c',py:'python3',java:'java',js:'javascript',ts:'typescript',sql:'mysql'}[f.name.split('.').pop().toLowerCase()];if(language)select.value=language;uploadStatus.textContent=f.name+' loaded locally.';}
+  catch{uploadStatus.textContent='Could not read this file.';}
+  upload.value='';
+ };
+ top.append(url,select,upload);
+ p.append(top,uploadStatus,code,btn('Save solution',()=>run('practiceSave',{problem:url.value,language:select.value,code:code.value}),'primary'),el('h2','','Saved solutions'));
+ if(!q.rows.length)p.append(el('p','muted','Nothing queued yet.'));
+ for(const a of q.rows){
+  const actions=[];
+  if(a.status!=='submitted')actions.push(btn('Copy & open problem',()=>run('practiceCopyOpen',a.id),'primary'));
+  if(a.status==='opened')actions.push(btn('Mark submitted',()=>{if(confirm('Mark this as submitted? Elsewhere cannot verify the LeetCode result.'))run('practiceMark',a.id);}));
+  actions.push(btn('Remove',()=>{if(confirm('Remove this saved local solution?'))run('practiceRemove',a.id);}));
+  const entry=item(a.slug,q.languages[a.language]+' · '+({ready:'Ready',opened:'Opened for review',submitted:'Marked submitted'}[a.status]),actions);
+  entry.classList.add('practice-entry');p.append(entry);
+ }
+}
 function renderAutomations(p){
  heading(p,'Browser Automations','Schedule daily LeetCode practice and trigger approved creator queues from Elsewhere.');
  const v=state.browserTools,run=formMessage(p);
@@ -356,6 +386,7 @@ function renderAutomations(p){
   opts.append(date,btn(a.schedule.enabled?'Save time':'Enable daily',()=>run('serviceSchedule',{id:a.id,at:date.value,enabled:true}),'primary'));
   if(a.schedule.enabled)opts.append(btn('Pause',()=>run('serviceSchedule',{id:a.id,at:a.schedule.at,enabled:false})));
   opts.append(btn(a.id==='leetcode'?'Open practice':'Open '+a.label,()=>run('accountOpen',a.id)));
+  if(a.id==='leetcode')opts.append(btn('Practice queue',()=>send('panel','practice')));
   group.append(el('h2','',a.label),el('p','muted',a.id==='leetcode'?'A practice reminder with one-click access. No answers are generated or submitted.':a.worker?'Worker connected: '+a.workerHost:'Not connected. Add an HTTPS worker that supports the approved-queue contract.'),opts);
   if(a.id!=='leetcode'&&!a.worker){
    const row=el('div','row browser-service-controls'),url=namedInput(a.label+' HTTPS worker URL','url'),token=namedInput(a.label+' worker token','password');
@@ -377,6 +408,7 @@ function renderAutomations(p){
 function renderPanel(p,name){const t=state.tabs.find(x=>x.id===state.active);if(name==='customization'){customize(p);return;}if(renderWorkbench(p,name,t))return;
  if(name==='home'){renderHome(p,t);return;}
  if(name==='accounts'){renderAccounts(p);return;}
+ if(name==='practice'){renderPractice(p);return;}
  if(name==='universe'){heading(p,'Tab Universe','Arrange the tabs in your current workspace on a spatial canvas.');const grouped=new Map();for(const a of nonPrivate().filter(t=>t.workspace===state.workspace)){const h=new URL(a.url).hostname;grouped.set(h,[...(grouped.get(h)||[]),a]);}for(const [h,items] of grouped)if(items.length>1)p.append(item(h,items.length+' related tabs · '+(new Set(items.map(x=>x.url)).size<items.length?'duplicates detected':'same site'),[btn('Open Ghost Tabs',()=>send('panel','archive'))]));const canvas=el('div','canvas');let ix=0;for(const tab of state.tabs.filter(x=>x.workspace===state.workspace&&!x.privateMode)){const node=el('div','node',tab.title.slice(0,60)),pos=state.nodes[tab.id]||{x:25+(ix%4)*175,y:25+Math.floor(ix/4)*97};ix++;node.style.left=pos.x+'px';node.style.top=pos.y+'px';node.append(el('small','','Drag to arrange · double-click to open'));node.ondblclick=()=>send('select',tab.id);node.onpointerdown=e=>{node.setPointerCapture(e.pointerId);const sx=e.clientX,sy=e.clientY,ox=parseFloat(node.style.left),oy=parseFloat(node.style.top);node.onpointermove=e=>{node.style.left=Math.max(0,Math.min(canvas.clientWidth-160,ox+e.clientX-sx))+'px';node.style.top=Math.max(0,Math.min(canvas.clientHeight-75,oy+e.clientY-sy))+'px';};node.onpointerup=()=>{node.onpointermove=null;api.send('node',{id:tab.id,x:parseFloat(node.style.left),y:parseFloat(node.style.top)});};};canvas.append(node);}p.append(canvas);return;}
  if(name==='timeline'){heading(p,'Time Machine','Save a workspace as a recoverable set of tabs. Private tabs never enter a snapshot.');const r=el('div','row'),i=input('Snapshot name');r.append(i,btn('Save snapshot',()=>send('snapshot',i.value),'primary'));p.append(r);for(const x of state.snapshots)p.append(item(x.label,new Date(x.time).toLocaleString()+' · '+x.tabs.length+' tabs',[btn('Restore as new tabs',()=>send('restore',x.id))]));return;}
  if(name==='memory'||name==='history'){heading(p,name==='memory'?'Browser Memory':'History','Local-only search over visited titles and URLs. Use Spotlight to also search explicitly saved page text.');const i=input('Search visited pages'),list=el('div');const update=()=>{const q=i.value.trim().toLowerCase().split(/\s+/);list.replaceChildren();for(const h of state.history.filter(x=>q.every(s=>(x.title+' '+x.url).toLowerCase().includes(s))).slice(0,100))list.append(item(h.title,h.url,[btn('Open',()=>go(h.url))]));};i.oninput=update;p.append(i,btn('Clear history',()=>{if(confirm('Clear all local browsing history?'))send('clearHistory');}),list);update();return;}
