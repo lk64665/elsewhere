@@ -5,7 +5,7 @@ function bootFailure(error){console.error('Elsewhere renderer failed:',error);co
 if(!api||typeof api.state!=='function'||typeof api.onState!=='function'){bootFailure(new Error('Browser bridge unavailable'));return;}
 const palettes={
  Lavender:['#f8f6fc','#dedaf1','#8170b3','#332b4e'],Ocean:['#f0f8fc','#c7deee','#467eaa','#224258'],Sakura:['#fff6f9','#f4dce7','#bb7697','#673c50'],Matcha:['#f4f8ee','#dce6cc','#7b925e','#3d5133'],Peach:['#fff5ec','#f6d9c3','#c78457','#6d4830'],Butter:['#fffbec','#f4e8b6','#a78c34','#695a31'],Midnight:['#14151e','#35364a','#8985c9','#e3e2f2'],Cherry:['#fff0f2','#f0c5cc','#b45d70','#702f40'],Glacier:['#f1faf9','#cce9e6','#5a9f9a','#285954'],'Lilac Blue':['#f2f5fd','#d3e0f8','#7785c7','#39466c'],Rosewood:['#382730','#785461','#e3a6b5','#f5dbe4'],Graphite:['#202124','#47494d','#aeb4bc','#e7e8ea']};
-const glyphs={ecosystem:'↔',extensions:'⊞',migration:'⇥',credentials:'⚿',handoff:'↔',updates:'↻',smartmemory:'⌕',radar:'◉',preview:'↗',dna:'⌘',vault:'▣',shortcuts:'⌨',spotlight:'⌘',archive:'▧',canvas:'▣',reader:'▤',downloads:'↓',split:'▥',media:'♫',capsules:'◫',clipboard:'▣',profiles:'♙',health:'♡',modules:'✳',universe:'◉',timeline:'◷',memory:'⌕',rooms:'♧',performance:'⚡',theme:'◐',shopping:'◇',floating:'▣',privacy:'⬡',shields:'⛨',vpn:'⌁',automation:'↯',network:'⌁',home:'⌂',bookmarks:'☆',history:'◷',settings:'⚙'};
+const glyphs={accounts:'♙',ecosystem:'↔',extensions:'⊞',migration:'⇥',credentials:'⚿',handoff:'↔',updates:'↻',smartmemory:'⌕',radar:'◉',preview:'↗',dna:'⌘',vault:'▣',shortcuts:'⌨',spotlight:'⌘',archive:'▧',canvas:'▣',reader:'▤',downloads:'↓',split:'▥',media:'♫',capsules:'◫',clipboard:'▣',profiles:'♙',health:'♡',modules:'✳',universe:'◉',timeline:'◷',memory:'⌕',rooms:'♧',performance:'⚡',theme:'◐',shopping:'◇',floating:'▣',privacy:'⬡',shields:'⛨',vpn:'⌁',automation:'↯',network:'⌁',home:'⌂',bookmarks:'☆',history:'◷',settings:'⚙'};
 let state, hoverTimer, splashStarted=false, editing=false;
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 const btn=(text,fn,cls='',title='')=>{const b=el('button',cls,text);b.type='button';b.title=title||text;b.addEventListener('click',fn);return b;};
@@ -77,7 +77,7 @@ function renderSidebar(){
  root.replaceChildren(box);box.scrollTop=scroll;
 }
 function makeAddress(value='',large=false){const form=el('form',large?'search':'address'),i=input(large?'Find your elsewhere…':'Search or enter a URL');i.value=value;i.addEventListener('focus',()=>editing=true);i.addEventListener('blur',()=>editing=false);form.addEventListener('submit',e=>{e.preventDefault();editing=false;send('navigate',i.value);});form.append(i);if(large){const enter=btn('↗',()=>{},'primary');enter.type='submit';form.append(enter);}return form;}
-function renderToolbar(){const r=el('header','top'),t=state.tabs.find(x=>x.id===state.active);r.append(logo('logo'),btn('‹',()=>send('back'),'','Back'),btn('›',()=>send('forward'),'','Forward'),btn('⟳',()=>send('reload'),'','Reload'),makeAddress(t?.url||''),btn('⌘',()=>send('panel','spotlight'),'','Spotlight (Ctrl+Space)'),btn('☆',()=>send('bookmark'),'','Bookmark'),btn(eco?.view().status==='connected'?'↔ '+(eco.view().peer?.platform||'Linked')+(eco.view().inbox.length?' · '+eco.view().inbox.length:''):'↔',()=>send('panel','ecosystem'),'','Device Link'),btn('⛨',()=>send('panel','shields'),'','Ad & tracker blocker'),btn('−',()=>send('minimize')),btn('□',()=>send('maximize')),btn('×',()=>send('quit'),'window-close'));return r;}
+function renderToolbar(){const r=el('header','top'),t=state.tabs.find(x=>x.id===state.active);r.append(logo('logo'),btn('‹',()=>send('back'),'','Back'),btn('›',()=>send('forward'),'','Forward'),btn('⟳',()=>send('reload'),'','Reload'),makeAddress(t?.url||''),btn('⌘',()=>send('panel','spotlight'),'','Spotlight (Ctrl+Space)'),btn('☆',()=>send('bookmark'),'','Bookmark'),btn(eco?.view().status==='connected'?'↔ '+(eco.view().peer?.platform||'Linked')+(eco.view().inbox.length?' · '+eco.view().inbox.length:''):'↔',()=>send('panel','ecosystem'),'','Device Link'),btn('⛨',()=>send('panel','shields'),'','Ad & tracker blocker'),btn(state.browserTools?.people?.find(x=>x.id===state.browserTools.primary)?.email.charAt(0).toUpperCase()||'♙',()=>send('panel','accounts'),'account-toolbar','Browser accounts'),btn('−',()=>send('minimize')),btn('□',()=>send('maximize')),btn('×',()=>send('quit'),'window-close'));return r;}
 function item(title,subtitle,actions=[]){const li=el('div','item'),m=el('div','main');m.append(el('div','',title));if(subtitle)m.append(el('small','',subtitle));li.append(m,...actions);return li;}
 function heading(p,title,desc){p.append(el('h1','',title),el('p','muted',desc));}
 function notice(p,text){p.append(el('div','notice',text));}
@@ -299,8 +299,116 @@ function customize(p){
  p.append(item('Live website on hover','Optional: loads the hovered HTTPS page in an isolated, script-disabled preview. This contacts the website.',[btn(state.settings.liveHoverPreview?'On':'Off',()=>{if(state.settings.liveHoverPreview||confirm('Enable live hover previews? Hovering links may contact external websites.'))set('liveHoverPreview',!state.settings.liveHoverPreview);})]));p.append(el('h2','','Color palette'));const g=el('div','grid');for(const [key,colors] of Object.entries(palettes)){const b=btn('',()=>send('theme',key),'palette'+(state.theme===key?' active':''));const sw=el('div','swatches');for(const c of colors){const chip=el('span');chip.style.background=c;sw.append(chip);}b.append(sw,el('span','',key));g.append(b);}p.append(g);
  const accent=input('Accent','#');accent.type='color';accent.value=state.settings.accent||palettes[state.theme]?.[2]||'#7b925e';accent.onchange=()=>set('accent',accent.value);p.append(item('Custom accent','Choose your own highlight color',[accent,btn('Reset',()=>set('accent',''))]),item('Advanced tools','Choose which tools appear in sidebar',[btn('Manage visibility',()=>send('panel','modules'))]));
 }
+const applicationLabels={leetcode:'LeetCode',youtube:'YouTube Studio',instagram:'Instagram'};
+const outcome={reminded:'Reminder created',accepted:'Worker accepted the request',failed:'Worker rejected the request',unknown:'Outcome unknown; no automatic retry'};
+const cleanError=x=>String(x?.message||x||'Request failed').replace(/^Error invoking remote method '[^']+': Error: /,'').slice(0,200);
+function formMessage(p){
+ const node=el('p','notice automation-message');node.hidden=true;node.setAttribute('role','status');p.append(node);
+ return (action,data)=>api.send(action,data).catch(e=>{node.textContent=cleanError(e);node.hidden=false;});
+}
+function namedInput(name,type='text'){
+ const i=input(name,type);i.setAttribute('aria-label',name);return i;
+}
+function renderAccounts(p){
+ p.classList.add('browser-accounts-panel');
+ heading(p,'Browser accounts','Sign in to Elsewhere itself. Your primary Google account appears in the toolbar.');
+ const v=state.browserTools;if(!v){notice(p,'Browser account settings are loading.');return;}
+ const run=formMessage(p);
+ if(v.issue)notice(p,v.issue);
+ if(!v.keychain)notice(p,'Your system keychain is unavailable. Elsewhere won’t store account or worker secrets without it.');
+ notice(p,'Google opens in your default system browser for security. Your Elsewhere identity is separate from website sign-ins. Regular tabs can reuse their own site sessions; each website can still require sign-in or consent.');
+ if(!v.configured){
+  const row=el('div','row browser-service-controls'), id=namedInput('Google Desktop OAuth client ID'), secret=namedInput('Client secret (if provided)','password');
+  row.append(id,secret,btn('Save Google setup',()=>run('accountConfig',{clientId:id.value,clientSecret:secret.value}),'primary'));p.append(row);
+ }else{
+  const signin=btn(v.connecting?'Waiting for Google…':'Sign in with Google',()=>run('accountGoogle'),'primary');signin.disabled=v.connecting||!v.keychain;p.append(signin);
+  const details=el('details','browser-service-card');details.append(el('summary','','Change Google OAuth setup'));
+  const row=el('div','row browser-service-controls'),id=namedInput('New Desktop OAuth client ID'),secret=namedInput('New client secret (if provided)','password');
+  row.append(id,secret,btn('Replace Google setup',()=>run('accountConfig',{clientId:id.value,clientSecret:secret.value})));details.append(row);p.append(details);
+ }
+ for(const a of v.people){
+  let actions=[];
+  if(a.id!==v.primary)actions.push(btn('Make primary',()=>run('accountPrimary',a.id)));
+  actions.push(btn('Forget in Elsewhere',()=>{if(confirm('Forget this browser identity? Website sessions and Google access are not changed.'))run('accountForget',a.id);}));
+  p.append(item(a.email,a.id===v.primary?'Primary browser identity':a.name||'Connected Google identity',actions));
+ }
+ p.append(el('h2','','App sign-ins'));
+ for(const a of v.apps){
+  const select=el('select');select.setAttribute('aria-label','Preferred account for '+a.label);
+  const none=el('option','','No preferred account');none.value='';select.append(none);
+  for(const person of v.people){const o=el('option','',person.email);o.value=person.id;o.selected=person.email===a.email;select.append(o);}
+  select.disabled=!v.keychain;
+  select.onchange=()=>run('accountPreferred',{id:a.id,account:select.value});
+  const row=el('div','row browser-service-controls');
+  row.append(select,btn(a.separate?'Use regular browsing session':'Use separate session',()=>run('accountSeparate',{id:a.id,enabled:!a.separate})),btn('Open '+a.label,()=>run('accountOpen',a.id)));
+  p.append(item(a.label,a.separate?'Separate cookies for this app. '+(a.email?'Choose '+a.email+' when the site asks.':'Sign in to the account you want here.'):'Uses the current workspace’s cookie session.',[row]));
+ }
+}
+function renderPractice(p){
+ p.classList.add('leetcode-practice-panel');
+ heading(p,'LeetCode Practice Queue','Save your own solutions locally. Copy a draft and open its problem in the LeetCode session you chose.');
+ notice(p,'No password, scraping or autosolver. Paste, check the language, and press Submit yourself on LeetCode. Use only for regular practice, not live contests.');
+ const q=state.practiceQueue;if(!q)return;
+ if(q.issue)notice(p,q.issue);
+ const run=formMessage(p),top=el('div','row browser-service-controls'),url=namedInput('LeetCode problem URL or slug'),select=el('select'),code=el('textarea','practice-code'),upload=namedInput('Import your solution file','file');
+ select.setAttribute('aria-label','Solution language');
+ for(const [id,label] of Object.entries(q.languages)){const option=el('option','',label);option.value=id;select.append(option);}
+ code.setAttribute('aria-label','Your solution code');code.placeholder='Paste your own solution here';code.rows=10;code.maxLength=32768;
+ upload.accept='.cpp,.cc,.c,.py,.java,.js,.ts,.sql,.txt';
+ const uploadStatus=el('p','muted');upload.onchange=async()=>{
+  const f=upload.files?.[0];if(!f)return;
+  if(f.size>32768){uploadStatus.textContent='This file is bigger than 32 KiB.';upload.value='';return;}
+  try{code.value=await f.text();const language={cpp:'cpp',cc:'cpp',c:'c',py:'python3',java:'java',js:'javascript',ts:'typescript',sql:'mysql'}[f.name.split('.').pop().toLowerCase()];if(language)select.value=language;uploadStatus.textContent=f.name+' loaded locally.';}
+  catch{uploadStatus.textContent='Could not read this file.';}
+  upload.value='';
+ };
+ top.append(url,select,upload);
+ p.append(top,uploadStatus,code,btn('Save solution',()=>run('practiceSave',{problem:url.value,language:select.value,code:code.value}),'primary'),el('h2','','Saved solutions'));
+ if(!q.rows.length)p.append(el('p','muted','Nothing queued yet.'));
+ for(const a of q.rows){
+  const actions=[];
+  if(a.status!=='submitted')actions.push(btn('Copy & open problem',()=>run('practiceCopyOpen',a.id),'primary'));
+  if(a.status==='opened')actions.push(btn('Mark submitted',()=>{if(confirm('Mark this as submitted? Elsewhere cannot verify the LeetCode result.'))run('practiceMark',a.id);}));
+  actions.push(btn('Remove',()=>{if(confirm('Remove this saved local solution?'))run('practiceRemove',a.id);}));
+  const entry=item(a.slug,q.languages[a.language]+' · '+({ready:'Ready',opened:'Opened for review',submitted:'Marked submitted'}[a.status]),actions);
+  entry.classList.add('practice-entry');p.append(entry);
+ }
+}
+function renderAutomations(p){
+ heading(p,'Browser Automations','Schedule daily LeetCode practice and trigger approved creator queues from Elsewhere.');
+ const v=state.browserTools,run=formMessage(p);
+ notice(p,'Schedules use this computer’s local time and run while Elsewhere is open. They do not backfill missed days. YouTube and Instagram need your publishing worker: accepted means the request reached it, not that a video went live.');
+ if(v?.issue)notice(p,v.issue);
+ for(const a of v?.apps||[]){
+  const group=el('section','browser-service-card'),date=namedInput(a.label+' daily time','time');
+  date.value=a.schedule.at;
+  const opts=el('div','row browser-service-controls');
+  opts.append(date,btn(a.schedule.enabled?'Save time':'Enable daily',()=>run('serviceSchedule',{id:a.id,at:date.value,enabled:true}),'primary'));
+  if(a.schedule.enabled)opts.append(btn('Pause',()=>run('serviceSchedule',{id:a.id,at:a.schedule.at,enabled:false})));
+  opts.append(btn(a.id==='leetcode'?'Open practice':'Open '+a.label,()=>run('accountOpen',a.id)));
+  if(a.id==='leetcode')opts.append(btn('Practice queue',()=>send('panel','practice')));
+  group.append(el('h2','',a.label),el('p','muted',a.id==='leetcode'?'A practice reminder with one-click access. No answers are generated or submitted.':a.worker?'Worker connected: '+a.workerHost:'Not connected. Add an HTTPS worker that supports the approved-queue contract.'),opts);
+  if(a.id!=='leetcode'&&!a.worker){
+   const row=el('div','row browser-service-controls'),url=namedInput(a.label+' HTTPS worker URL','url'),token=namedInput(a.label+' worker token','password');
+   row.append(url,token,btn('Connect worker',()=>{if(confirm('Send approved-queue requests and this token to the HTTPS worker you entered?'))run('serviceConnect',{id:a.id,url:url.value,token:token.value});}));group.append(row);
+  }else if(a.worker){
+   const row=el('div','row browser-service-controls');
+   row.append(btn('Run approved queue now',()=>{if(confirm('Ask your connected worker to run the approved '+a.label+' queue now?'))run('serviceRun',a.id);}),btn('Disconnect worker',()=>{if(confirm('Disconnect this worker and turn off its schedule?'))run('serviceDisconnect',a.id);}));
+   group.append(row);
+  }
+  if(a.last)group.append(el('p','muted',outcome[a.last.status]+' · '+new Date(a.last.at).toLocaleString()));
+  p.append(group);
+ }
+ if(v?.rows?.length){p.append(el('h2','','Recent runs'));for(const r of v.rows.slice(0,15))p.append(item(applicationLabels[r.id],outcome[r.status]+' · '+new Date(r.at).toLocaleString()));}
+ p.append(el('h2','','Saved link sets'));
+ const row=el('div','row'),n=namedInput('Workflow name'),u=namedInput('URLs separated by commas');
+ row.append(n,u,btn('Save links',()=>send('automationSave',{name:n.value,urls:u.value.split(',').map(x=>x.trim())})));p.append(row);
+ for(const a of state.automations)p.append(item(a.name,a.urls.length+' URLs',[btn('Open links',()=>{if(confirm('Open '+a.urls.length+' tabs?'))send('automationRun',a.id);})]));
+}
 function renderPanel(p,name){const t=state.tabs.find(x=>x.id===state.active);if(name==='customization'){customize(p);return;}if(renderWorkbench(p,name,t))return;
  if(name==='home'){renderHome(p,t);return;}
+ if(name==='accounts'){renderAccounts(p);return;}
+ if(name==='practice'){renderPractice(p);return;}
  if(name==='universe'){heading(p,'Tab Universe','Arrange the tabs in your current workspace on a spatial canvas.');const grouped=new Map();for(const a of nonPrivate().filter(t=>t.workspace===state.workspace)){const h=new URL(a.url).hostname;grouped.set(h,[...(grouped.get(h)||[]),a]);}for(const [h,items] of grouped)if(items.length>1)p.append(item(h,items.length+' related tabs · '+(new Set(items.map(x=>x.url)).size<items.length?'duplicates detected':'same site'),[btn('Open Ghost Tabs',()=>send('panel','archive'))]));const canvas=el('div','canvas');let ix=0;for(const tab of state.tabs.filter(x=>x.workspace===state.workspace&&!x.privateMode)){const node=el('div','node',tab.title.slice(0,60)),pos=state.nodes[tab.id]||{x:25+(ix%4)*175,y:25+Math.floor(ix/4)*97};ix++;node.style.left=pos.x+'px';node.style.top=pos.y+'px';node.append(el('small','','Drag to arrange · double-click to open'));node.ondblclick=()=>send('select',tab.id);node.onpointerdown=e=>{node.setPointerCapture(e.pointerId);const sx=e.clientX,sy=e.clientY,ox=parseFloat(node.style.left),oy=parseFloat(node.style.top);node.onpointermove=e=>{node.style.left=Math.max(0,Math.min(canvas.clientWidth-160,ox+e.clientX-sx))+'px';node.style.top=Math.max(0,Math.min(canvas.clientHeight-75,oy+e.clientY-sy))+'px';};node.onpointerup=()=>{node.onpointermove=null;api.send('node',{id:tab.id,x:parseFloat(node.style.left),y:parseFloat(node.style.top)});};};canvas.append(node);}p.append(canvas);return;}
  if(name==='timeline'){heading(p,'Time Machine','Save a workspace as a recoverable set of tabs. Private tabs never enter a snapshot.');const r=el('div','row'),i=input('Snapshot name');r.append(i,btn('Save snapshot',()=>send('snapshot',i.value),'primary'));p.append(r);for(const x of state.snapshots)p.append(item(x.label,new Date(x.time).toLocaleString()+' · '+x.tabs.length+' tabs',[btn('Restore as new tabs',()=>send('restore',x.id))]));return;}
  if(name==='memory'||name==='history'){heading(p,name==='memory'?'Browser Memory':'History','Local-only search over visited titles and URLs. Use Spotlight to also search explicitly saved page text.');const i=input('Search visited pages'),list=el('div');const update=()=>{const q=i.value.trim().toLowerCase().split(/\s+/);list.replaceChildren();for(const h of state.history.filter(x=>q.every(s=>(x.title+' '+x.url).toLowerCase().includes(s))).slice(0,100))list.append(item(h.title,h.url,[btn('Open',()=>go(h.url))]));};i.oninput=update;p.append(i,btn('Clear history',()=>{if(confirm('Clear all local browsing history?'))send('clearHistory');}),list);update();return;}
@@ -328,9 +436,9 @@ function renderPanel(p,name){const t=state.tabs.find(x=>x.id===state.active);if(
  }
   if(name==='network'){heading(p,'Network Compass','Network adapter discovery — routing and reachability checks are not implemented yet.');notice(p,'Interface detection does not prove that a website is reachable through that interface. Automatic switching requires the Windows-specific routing module.');if(t?.error){const msg=String(t.error);p.append(item('Current page error',msg));notice(p,/NAME_NOT_RESOLVED/i.test(msg)?'DNS lookup failed. Check the URL and network DNS settings.':/TIMED_OUT|CONNECTION_RESET|CONNECTION_REFUSED/i.test(msg)?'Connection failed. Try reloading or switching to another available network manually.':/CERT/i.test(msg)?'Certificate validation failed. Do not bypass the warning; check the site and system clock.':'Review the browser error, try the same site on a trusted alternate network and contact the site if it persists.');}p.append(btn('Refresh adapters',()=>send('refresh')));for(const a of state.network)p.append(item(a.name,a.family+' · '+a.address));return;}
  if(name==='shopping'){heading(p,'Smart Shopping','Keep a local product watchlist and record prices in INR. Automatic extraction and tracking will be added later.');const r=el('div','row'),title=input('Product name'),url=input('Product URL'),price=input('Price (₹)','number');price.min='0';r.append(title,url,price,btn('Record price',()=>send('watch',{title:title.value,url:url.value,price:price.value}),'primary'));p.append(r);for(const w of state.watchlist){const prices=w.prices.map(x=>x.price);p.append(item(w.title,'Latest ₹'+prices.at(-1)+' · Lowest ₹'+Math.min(...prices)+' · '+prices.length+' records',[btn('Open',()=>go(w.url))]));}return;}
- if(name==='automation'){heading(p,'Browser Automations','Save repeatable sets of links and open them on demand. Background triggers and visual workflows are planned.');const r=el('div','row'),n=input('Workflow name'),u=input('URLs separated by commas');r.append(n,u,btn('Save',()=>send('automationSave',{name:n.value,urls:u.value.split(',').map(x=>x.trim())}),'primary'));p.append(r);for(const a of state.automations)p.append(item(a.name,a.urls.length+' URLs',[btn('Run',()=>{if(confirm('Open '+a.urls.length+' tabs?'))send('automationRun',a.id);})]));return;}
+ if(name==='automation'){renderAutomations(p);return;}
  if(name==='rooms'){renderRoom(p,t);return;}
- if(name==='settings'){heading(p,'Settings','Your browser, your rules.');if(state.profileNotice)notice(p,state.profileNotice);const wr=el('div','row'),wi=input('New workspace name');wr.append(wi,btn('Create workspace',()=>send('workspaceAdd',wi.value),'primary'));p.append(wr);p.append(item('Startup animation','Show the approved Elsewhere intro',[btn(state.settings.startup?'On':'Off',()=>send('setting',{key:'startup',value:!state.settings.startup}))]),item('Startup chime','Play sound during startup',[btn(state.settings.sound?'On':'Off',()=>send('setting',{key:'sound',value:!state.settings.sound}))]),item('Sidebar','Hover to expand; pin to keep open',[btn(state.settings.pinned?'Pinned':'Auto',()=>send('pin'))]),item('Appearance','12 built-in colour palettes',[btn('Theme Studio',()=>send('panel','theme'))]),item('Personalization','Sidebar, homepage and appearance',[btn('Customize',()=>send('panel','customization'))]),item('Accounts and sync','Private device identity and sync',[btn('Device Link',()=>send('panel','ecosystem'))]));return;}
+ if(name==='settings'){heading(p,'Settings','Your browser, your rules.');p.append(item('Browser accounts','Google identity and separate app sign-ins',[btn('Manage accounts',()=>send('panel','accounts'))]),item('Automations','LeetCode reminders and approved publishing queues',[btn('Manage automations',()=>send('panel','automation'))]));if(state.profileNotice)notice(p,state.profileNotice);const wr=el('div','row'),wi=input('New workspace name');wr.append(wi,btn('Create workspace',()=>send('workspaceAdd',wi.value),'primary'));p.append(wr);p.append(item('Startup animation','Show the approved Elsewhere intro',[btn(state.settings.startup?'On':'Off',()=>send('setting',{key:'startup',value:!state.settings.startup}))]),item('Startup chime','Play sound during startup',[btn(state.settings.sound?'On':'Off',()=>send('setting',{key:'sound',value:!state.settings.sound}))]),item('Sidebar','Hover to expand; pin to keep open',[btn(state.settings.pinned?'Pinned':'Auto',()=>send('pin'))]),item('Appearance','12 built-in colour palettes',[btn('Theme Studio',()=>send('panel','theme'))]),item('Personalization','Sidebar, homepage and appearance',[btn('Customize',()=>send('panel','customization'))]),item('Accounts and sync','Private device identity and sync',[btn('Device Link',()=>send('panel','ecosystem'))]));return;}
  notice(p,'This feature is planned.');
 }
 function render(){theme();if(sidebar){renderSidebar();return;}if(state.splash){if(splashStarted)return;splashStarted=true;const s=el('div','splash'),v=el('video');v.src='../assets/startup.mp4';v.autoplay=true;v.playsInline=true;v.muted=!state.settings.sound;v.onended=()=>send('splashDone');v.onerror=()=>send('splashDone');s.append(v,btn('Skip',()=>send('splashDone')));root.replaceChildren(s);return;}if(editing)return;root.replaceChildren(renderToolbar());if(state.activePanel){const p=el('section','panel');renderPanel(p,state.activePanel);root.append(p);}else if(state.tabs.find(x=>x.id===state.active)?.error){const t=state.tabs.find(x=>x.id===state.active);root.append(el('div','error',t.error));}}

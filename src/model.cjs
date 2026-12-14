@@ -12,7 +12,7 @@ const FEATURES = [
  ['shopping','Smart Shopping','Manual watchlist and price log','prototype'],
  ['floating','Floating Websites','Open an always-on-top page','prototype'],
  ['privacy','Privacy Lens','Third-party request visibility','prototype'],
- ['automation','Browser Automations','Save and launch lists of URLs','prototype'],
+ ['automation','Browser Automations','Practice reminders, publishing worker triggers and saved links','prototype'],
  ['network','Network Compass','List connected network adapters','prototype']
 ];
 function normalizeURL(value) {
@@ -56,6 +56,6 @@ function defaults(){return {theme:'Matcha',workspace:'Personal',workspaces:['Per
 function newTab(url=null,workspace='Personal',privateMode=false){return {id:randomUUID(),url,title:url||'New tab',workspace,privateMode,favicon:null,pinned:false};}
 function recordVisit(state,tab,now=Date.now()){if(tab.privateMode||!isWebURL(tab.url))return;let old=state.history.find(x=>x.url===tab.url);if(old){old.title=tab.title;old.time=now;old.visits=(old.visits||1)+1;}else state.history.unshift({url:tab.url,title:tab.title,time:now,visits:1});state.history.sort((a,b)=>b.time-a.time);state.history=state.history.slice(0,1500);}
 function searchMemory(state,query){const terms=String(query).toLowerCase().trim().split(/\s+/).filter(Boolean);return state.history.filter(x=>terms.every(t=>(x.title+' '+x.url).toLowerCase().includes(t))).slice(0,100);}
-function snapshot(state,label){return {id:randomUUID(),label:String(label||'Workspace snapshot').slice(0,100),time:Date.now(),workspace:state.workspace,tabs:state.tabs.filter(t=>!t.privateMode&&t.workspace===state.workspace).map(t=>({url:t.url,title:t.title,pinned:!!t.pinned}))};}
+function snapshot(state,label){return {id:randomUUID(),label:String(label||'Workspace snapshot').slice(0,100),time:Date.now(),workspace:state.workspace,tabs:state.tabs.filter(t=>!t.privateMode&&t.workspace===state.workspace).map(t=>({url:t.url,title:t.title,pinned:!!t.pinned,...(t.serviceSession?{serviceSession:t.serviceSession}:{})}))};}
 function persistentState(state){return {...state,tabs:state.tabs.filter(t=>!t.privateMode),active:state.tabs.some(t=>t.id===state.active&&!t.privateMode)?state.active:null};}
 module.exports={allowsFullscreenPermission,THEMES,FEATURES,EXTRA_TOOLS,FEATURE_GROUPS,MAX_FAVICON_BYTES,faviconData,safeStoredFavicon,sameOriginIcon,normalizeURL,isWebURL,defaults,newTab,recordVisit,searchMemory,snapshot,persistentState};

@@ -30,7 +30,7 @@ const TOOLS=[
 const trim=(v,n=200)=>typeof v==='string'?v.trim().slice(0,n):'';
 function url(v){try{const u=new URL(v);return ['http:','https:'].includes(u.protocol)&&!u.username&&!u.password&&u.href.length<=4096?u.href:null;}catch{return null;}}
 function record(v){if(!v||typeof v!=='object')return null;const text=trim(v.text,MAX_TEXT),link=url(v.url),title=trim(v.title)||link||'Note';if(!text&&!link)return null;return {id:randomUUID(),title,url:link,text,time:Date.now()};}
-function savedTab(t){if(!t||t.privateMode||!url(t.url))return null;return {id:randomUUID(),url:url(t.url),title:trim(t.title)||t.url,workspace:trim(t.workspace,40),time:Date.now(),pinned:!!t.pinned};}
+function savedTab(t){if(!t||t.privateMode||!url(t.url))return null;return {id:randomUUID(),url:url(t.url),title:trim(t.title)||t.url,workspace:trim(t.workspace,40),time:Date.now(),pinned:!!t.pinned,...(t.serviceSession?{serviceSession:t.serviceSession}:{})};}
 function capsule(tabs,label){return {format:'elsewhere-capsule',version:1,name:trim(label,100)||'Workspace',tabs:tabs.map(savedTab).filter(Boolean).slice(0,100).map(({url,title,pinned})=>({url,title,pinned}))};}
 function readCapsule(raw){if(typeof raw!=='string'||raw.length>500000)throw Error('Capsule too large');const data=JSON.parse(raw);if(data.format!=='elsewhere-capsule'||data.version!==1||!Array.isArray(data.tabs)||data.tabs.length>100)throw Error('Invalid capsule');return {name:trim(data.name,40)||'Imported workspace',tabs:data.tabs.map(t=>({url:url(t?.url),title:trim(t?.title),pinned:!!t?.pinned})).filter(t=>t.url)};}
 function queryMatches(q,...values){const terms=trim(q,500).toLowerCase().split(/\s+/).filter(Boolean);return terms.every(term=>values.join(' ').toLowerCase().includes(term));}
