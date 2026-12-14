@@ -39,6 +39,14 @@ Windows builds are unsigned, and Android builds use a debug signing key. If Andr
 - **Workspaces and tools:** Vertical tabs, history, bookmarks, private tabs, Spotlight, workspace snapshots and experimental productivity tools. Desktop and Android do not have feature parity.
 - **Shields:** Desktop ad and tracker blocking uses Ghostery Adblocker, EasyList and EasyPrivacy. You can turn it off or add a site exception. It does not block every ad. Windows VPN controls manage an existing system profile; Elsewhere does not supply a VPN or bypass regional limits.
 
+## Browser accounts and automation (desktop preview)
+
+Open **Browser accounts** from the desktop toolbar or Settings. Use **Sign in with Google** to set the browser identity. A Google Desktop OAuth client needs to be configured first. The authorization opens in your system browser and uses an ephemeral loopback with PKCE. Elsewhere stores only the verified profile details; it does not save Google access tokens or copy your system browser’s cookies. This is not a login to every website.
+
+Normal app tabs opened from the Accounts or Automations panel respect the current workspace’s browsing session. Choose a **separate session** for an app and sign in on that tab to keep its cookies separate. Selecting a preferred Google identity gives a hint about which email to choose; it does not authorize a site. Private tabs remain separate. See [setup and worker contract](docs/browser-accounts-automation.md).
+
+Open **Browser Automations** to schedule a LeetCode practice reminder, connect a publishing worker for approved YouTube or Instagram queues, or reopen saved link sets. Scheduled triggers only run while Elsewhere is open. Nothing is enabled by default.
+
 ## Link Windows and Android
 
 1. Open **Device Link** via the desktop toolbar or Android's **⋮** menu.
