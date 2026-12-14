@@ -1,0 +1,66 @@
+name: Publish verified Accounts Windows preview
+on:
+  push:
+    branches: [release/preview-accounts-060-1]
+    paths: ['.github/workflows/publish-accounts-preview.yml']
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: elsewhere-release
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'lk64665/elsewhere'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: lk64665/elsewhere
+      RUN: '49217898345'
+      ARTIFACT: '16719638372'
+      TARGET: fc5e561c197abbcaf7c2096de0d52efa5b550235
+      TAG: v0.6.0-accounts.1
+    steps:
+      - name: Verify and publish the exact Windows preview
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo 'This release already exists. Refusing to overwrite it.'
+            exit 1
+          fi
+          gh api "repos/$GH_REPO/actions/runs/$RUN" | jq -e --arg sha "$TARGET" '.event=="pull_request" and .conclusion=="success" and .head_sha==$sha and .path==".github/workflows/build.yml"' >/dev/null
+          gh api "repos/$GH_REPO/actions/runs/$RUN/jobs" | jq -e '.jobs | any(.name=="windows" and .conclusion=="success" and any(.steps[]; .name=="Run npm run smoke:win" and .conclusion=="success"))' >/dev/null
+          gh api "repos/$GH_REPO/actions/artifacts/$ARTIFACT" | jq -e --arg sha "$TARGET" '.expired==false and .name=="elsewhere-windows-unsigned" and .workflow_run.head_sha==$sha and .digest=="sha256:6d352a831120ea3bed30e3d7edd140a27d48c8079ea328ae3c3307493eb5054e"' >/dev/null
+          gh run download "$RUN" --name elsewhere-windows-unsigned --dir incoming
+          mkdir release
+          mapfile -d '' windows < <(find incoming -type f -name '*.exe' -print0)
+          [[ ${#windows[@]} == 2 ]]
+          for f in "${windows[@]}"; do
+            if [[ "${f,,}" == *setup* ]]; then
+              cp "$f" release/Elsewhere-0.6.0-accounts.1-Windows-Setup.exe
+            else
+              cp "$f" release/Elsewhere-0.6.0-accounts.1-Windows-Portable.exe
+            fi
+          done
+          test -s release/Elsewhere-0.6.0-accounts.1-Windows-Setup.exe
+          test -s release/Elsewhere-0.6.0-accounts.1-Windows-Portable.exe
+          (cd release && sha256sum *.exe > SHA256SUMS.txt)
+          cat > release-notes.md <<'NOTES'
+          ## Elsewhere Accounts & Automations preview
+
+          Windows x64 only. Includes the installer, portable build, and SHA-256 checksums. Windows binaries are unsigned and still report the base application version 0.6.0. If you're testing alongside your current copy, close it first and back up your profile.
+
+          - Browser-level Google identity via the system browser. Requires a Google Desktop OAuth client. Does not automatically sign into other websites.
+          - Separate app sessions for LeetCode, YouTube Studio, and Instagram.
+          - Daily LeetCode practice reminders, and approved-queue worker triggers for YouTube and Instagram. Publishing is off by default and requires your own authorized worker. LeetCode does not auto-submit.
+          - Packaged Windows launch and browser-panel smoke tests passed. Live Google sign-in and social publishing have not been verified.
+          - No new Android build in this preview.
+
+          [Setup guide](https://github.com/lk64665/elsewhere/blob/fc5e561c197abbcaf7c2096de0d52efa5b550235/docs/browser-accounts-automation.md) · [Verified Windows build](https://github.com/lk64665/elsewhere/actions/runs/49217898345) · [Source PR](https://github.com/lk64665/elsewhere/pull/1)
+          NOTES
+          gh release create "$TAG" --target "$TARGET" --title "Elsewhere 0.6.0 Accounts & Automations Preview" --notes-file release-notes.md --prerelease --latest=false --draft release/*
+          gh release view "$TAG" --json assets,isPrerelease,isDraft | jq -e '.isPrerelease and .isDraft and (.assets | length==3 and all(.size>0))' >/dev/null
+          gh release edit "$TAG" --draft=false --prerelease --latest=false
+          gh release view "$TAG" --json url,isDraft,isPrerelease,tagName,assets | jq -e '.isPrerelease and (.isDraft|not) and (.assets | length==3 and all(.size>0))'
