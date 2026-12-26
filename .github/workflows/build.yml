@@ -3,6 +3,9 @@ on:
   push:
     branches: [main]
     paths: [package.json]
+  pull_request:
+    branches: [main]
+    paths: ['src/**', 'test/**', 'package.json', '.github/workflows/build.yml']
   workflow_dispatch:
     inputs:
       windows:
@@ -15,7 +18,7 @@ on:
         default: true
 jobs:
   windows:
-    if: github.event_name == 'push' || inputs.windows
+    if: github.event_name == 'push' || github.event_name == 'pull_request' || inputs.windows
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
